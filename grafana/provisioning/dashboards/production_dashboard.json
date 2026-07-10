@@ -177,7 +177,7 @@
     {
       "datasource": {
         "type": "datasource",
-        "uid": "grafana"
+        "uid": "-- Grafana --"
       },
       "gridPos": {
         "h": 8,
@@ -196,7 +196,7 @@
     {
       "datasource": {
         "type": "datasource",
-        "uid": "grafana"
+        "uid": "-- Grafana --"
       },
       "gridPos": {
         "h": 8,
