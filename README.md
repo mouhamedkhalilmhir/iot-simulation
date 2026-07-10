@@ -32,9 +32,11 @@ graph LR
 
 **Prérequis :** Docker et Docker Compose installés sur votre machine.
 
-1. **Cloner le dépôt :**
+1. **Forker puis Cloner le dépôt :**
+   Ce dépôt est en lecture seule pour les stagiaires. Rendez-vous sur GitHub et cliquez sur **"Fork"** pour créer votre propre copie dans votre espace.
+   Ensuite, clonez **votre fork** sur votre machine :
    ```bash
-   git clone <url-du-repo> iiot-stage-simulation
+   git clone https://github.com/<votre-nom-utilisateur>/iiot-stage-simulation.git
    cd iiot-stage-simulation
    ```
 
@@ -66,7 +68,8 @@ Telegraf stocke ces valeurs dans **InfluxDB** (Bucket `production_data`, Measure
 ## 🎓 Guide du Stagiaire
 
 - Lisez attentivement les documents dans le dossier `docs/` (`sujet-de-stage.md`, `calendrier.md`).
-- Créez votre propre branche Git avant de commencer vos modifications (`git checkout -b stagiaire/votre-nom`).
+- **Travaillez exclusivement sur votre Fork.** Ne tentez pas de pousser directement sur le dépôt d'entreprise.
+- Créez des branches pour vos fonctionnalités avant de coder (`git checkout -b feature/ma-fonctionnalite`).
 - Documentez vos futurs ajouts ci-dessous.
 
 ---

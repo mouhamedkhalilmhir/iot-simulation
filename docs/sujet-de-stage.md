@@ -31,7 +31,7 @@ Durant ces 4 semaines, vous prendrez en main cette architecture simulée. L'obje
 À l'issue du stage, vous devrez fournir :
 1. Un environnement fonctionnel et modifié (Flow Node-RED mis à jour, Dashboard Grafana enrichi).
 2. Un fichier `README.md` documentant vos ajouts.
-3. Le code déposé sur une branche Git dédiée (ex: `stagiaire/<nom>`).
+3. Le code déposé sur votre **propre repository GitHub** (obtenu en forkant le dépôt officiel Docodify).
 4. Une présentation finale (soutenance de 15 à 20 minutes) avec démonstration de votre environnement.
 
 ## Modalités d'Encadrement
