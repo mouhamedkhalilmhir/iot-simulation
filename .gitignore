@@ -1,0 +1,13 @@
+# Environnement
+.env
+
+# Données Docker
+grafana-data/
+influxdb-data/
+
+# Fichiers OS
+.DS_Store
+Thumbs.db
+
+# Node-RED
+nodered/node_modules/

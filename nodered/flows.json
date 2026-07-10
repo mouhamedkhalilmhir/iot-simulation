@@ -1,0 +1,313 @@
+[
+    {
+        "id": "f6f2187d.f17ca8",
+        "type": "tab",
+        "label": "Simulation Lignes de Production",
+        "disabled": false,
+        "info": "Ce flow simule 3 lignes de production générant des pièces à des cadences différentes.\nIl calcule le taux de production (pièces/minute) et le publie sur le broker MQTT.\n\nCe flow illustre le comportement du gateway OT (Siemens IoT2050)."
+    },
+    {
+        "id": "mqtt_broker_config",
+        "type": "mqtt-broker",
+        "name": "Mosquitto Broker",
+        "broker": "mosquitto",
+        "port": "1883",
+        "clientid": "nodered-gateway",
+        "autoConnect": true,
+        "usetls": false,
+        "protocolVersion": "4",
+        "keepalive": "60",
+        "cleansession": true,
+        "birthTopic": "",
+        "birthQos": "0",
+        "birthPayload": "",
+        "birthMsg": {},
+        "closeTopic": "",
+        "closeQos": "0",
+        "closePayload": "",
+        "closeMsg": {},
+        "willTopic": "",
+        "willQos": "0",
+        "willPayload": "",
+        "willMsg": {},
+        "userProps": "",
+        "sessionExpiry": ""
+    },
+    {
+        "id": "inject_pulse_ligne1",
+        "type": "inject",
+        "z": "f6f2187d.f17ca8",
+        "name": "Pulse Ligne 1 (rapide)",
+        "props": [
+            {
+                "p": "payload"
+            }
+        ],
+        "repeat": "1.2",
+        "crontab": "",
+        "once": true,
+        "onceDelay": 0.1,
+        "topic": "",
+        "payload": "1",
+        "payloadType": "num",
+        "x": 160,
+        "y": 140,
+        "wires": [
+            [
+                "calc_rate_ligne1"
+            ]
+        ]
+    },
+    {
+        "id": "inject_pulse_ligne2",
+        "type": "inject",
+        "z": "f6f2187d.f17ca8",
+        "name": "Pulse Ligne 2 (moyenne)",
+        "props": [
+            {
+                "p": "payload"
+            }
+        ],
+        "repeat": "2.5",
+        "crontab": "",
+        "once": true,
+        "onceDelay": 0.1,
+        "topic": "",
+        "payload": "1",
+        "payloadType": "num",
+        "x": 170,
+        "y": 260,
+        "wires": [
+            [
+                "calc_rate_ligne2"
+            ]
+        ]
+    },
+    {
+        "id": "inject_pulse_ligne3",
+        "type": "inject",
+        "z": "f6f2187d.f17ca8",
+        "name": "Pulse Ligne 3 (lente)",
+        "props": [
+            {
+                "p": "payload"
+            }
+        ],
+        "repeat": "4",
+        "crontab": "",
+        "once": true,
+        "onceDelay": 0.1,
+        "topic": "",
+        "payload": "1",
+        "payloadType": "num",
+        "x": 150,
+        "y": 380,
+        "wires": [
+            [
+                "calc_rate_ligne3"
+            ]
+        ]
+    },
+    {
+        "id": "calc_rate_ligne1",
+        "type": "function",
+        "z": "f6f2187d.f17ca8",
+        "name": "Calcul Taux (Pièces/min)",
+        "func": "let count = context.get('count') || 0;\nlet lastTime = context.get('lastTime') || Date.now();\n\ncount++;\nlet now = Date.now();\nlet elapsed = now - lastTime;\n\n// Calculer le taux toutes les 5 secondes pour lisser\nif (elapsed >= 5000) {\n    let ratePerMinute = (count / (elapsed / 1000)) * 60;\n    // Ajouter une légère variation aléatoire pour le réalisme (+/- 2%)\n    let variation = 1 + ((Math.random() * 0.04) - 0.02);\n    let finalRate = Math.round(ratePerMinute * variation * 10) / 10;\n    \n    context.set('count', 0);\n    context.set('lastTime', now);\n    \n    msg.payload = finalRate;\n    return msg;\n}\n\ncontext.set('count', count);\nreturn null;",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 450,
+        "y": 140,
+        "wires": [
+            [
+                "mqtt_out_ligne1"
+            ]
+        ]
+    },
+    {
+        "id": "calc_rate_ligne2",
+        "type": "function",
+        "z": "f6f2187d.f17ca8",
+        "name": "Calcul Taux (Pièces/min)",
+        "func": "let count = context.get('count') || 0;\nlet lastTime = context.get('lastTime') || Date.now();\n\ncount++;\nlet now = Date.now();\nlet elapsed = now - lastTime;\n\n// Calculer le taux toutes les 5 secondes pour lisser\nif (elapsed >= 5000) {\n    let ratePerMinute = (count / (elapsed / 1000)) * 60;\n    // Ajouter une légère variation aléatoire pour le réalisme (+/- 2%)\n    let variation = 1 + ((Math.random() * 0.04) - 0.02);\n    let finalRate = Math.round(ratePerMinute * variation * 10) / 10;\n    \n    context.set('count', 0);\n    context.set('lastTime', now);\n    \n    msg.payload = finalRate;\n    return msg;\n}\n\ncontext.set('count', count);\nreturn null;",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 450,
+        "y": 260,
+        "wires": [
+            [
+                "mqtt_out_ligne2"
+            ]
+        ]
+    },
+    {
+        "id": "calc_rate_ligne3",
+        "type": "function",
+        "z": "f6f2187d.f17ca8",
+        "name": "Calcul Taux (Pièces/min)",
+        "func": "let count = context.get('count') || 0;\nlet lastTime = context.get('lastTime') || Date.now();\n\ncount++;\nlet now = Date.now();\nlet elapsed = now - lastTime;\n\n// Calculer le taux toutes les 5 secondes pour lisser\nif (elapsed >= 5000) {\n    let ratePerMinute = (count / (elapsed / 1000)) * 60;\n    // Ajouter une légère variation aléatoire pour le réalisme (+/- 2%)\n    let variation = 1 + ((Math.random() * 0.04) - 0.02);\n    let finalRate = Math.round(ratePerMinute * variation * 10) / 10;\n    \n    context.set('count', 0);\n    context.set('lastTime', now);\n    \n    msg.payload = finalRate;\n    return msg;\n}\n\ncontext.set('count', count);\nreturn null;",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 450,
+        "y": 380,
+        "wires": [
+            [
+                "mqtt_out_ligne3"
+            ]
+        ]
+    },
+    {
+        "id": "mqtt_out_ligne1",
+        "type": "mqtt out",
+        "z": "f6f2187d.f17ca8",
+        "name": "Publish Ligne 1",
+        "topic": "usine/ligne1/taux_piece_min",
+        "qos": "0",
+        "retain": "false",
+        "respTopic": "",
+        "contentType": "",
+        "userProps": "",
+        "correl": "",
+        "expiry": "",
+        "broker": "mqtt_broker_config",
+        "x": 720,
+        "y": 140,
+        "wires": []
+    },
+    {
+        "id": "mqtt_out_ligne2",
+        "type": "mqtt out",
+        "z": "f6f2187d.f17ca8",
+        "name": "Publish Ligne 2",
+        "topic": "usine/ligne2/taux_piece_min",
+        "qos": "0",
+        "retain": "false",
+        "respTopic": "",
+        "contentType": "",
+        "userProps": "",
+        "correl": "",
+        "expiry": "",
+        "broker": "mqtt_broker_config",
+        "x": 720,
+        "y": 260,
+        "wires": []
+    },
+    {
+        "id": "mqtt_out_ligne3",
+        "type": "mqtt out",
+        "z": "f6f2187d.f17ca8",
+        "name": "Publish Ligne 3",
+        "topic": "usine/ligne3/taux_piece_min",
+        "qos": "0",
+        "retain": "false",
+        "respTopic": "",
+        "contentType": "",
+        "userProps": "",
+        "correl": "",
+        "expiry": "",
+        "broker": "mqtt_broker_config",
+        "x": 720,
+        "y": 380,
+        "wires": []
+    },
+    {
+        "id": "status_heartbeat",
+        "type": "inject",
+        "z": "f6f2187d.f17ca8",
+        "name": "Heartbeat Lignes (Toutes les 10s)",
+        "props": [
+            {
+                "p": "payload"
+            }
+        ],
+        "repeat": "10",
+        "crontab": "",
+        "once": true,
+        "onceDelay": 1,
+        "topic": "",
+        "payload": "{\"status\":\"online\"}",
+        "payloadType": "json",
+        "x": 200,
+        "y": 500,
+        "wires": [
+            [
+                "mqtt_status_1",
+                "mqtt_status_2",
+                "mqtt_status_3"
+            ]
+        ]
+    },
+    {
+        "id": "mqtt_status_1",
+        "type": "mqtt out",
+        "z": "f6f2187d.f17ca8",
+        "name": "Status Ligne 1",
+        "topic": "usine/ligne1/status",
+        "qos": "1",
+        "retain": "true",
+        "respTopic": "",
+        "contentType": "",
+        "userProps": "",
+        "correl": "",
+        "expiry": "",
+        "broker": "mqtt_broker_config",
+        "x": 720,
+        "y": 460,
+        "wires": []
+    },
+    {
+        "id": "mqtt_status_2",
+        "type": "mqtt out",
+        "z": "f6f2187d.f17ca8",
+        "name": "Status Ligne 2",
+        "topic": "usine/ligne2/status",
+        "qos": "1",
+        "retain": "true",
+        "respTopic": "",
+        "contentType": "",
+        "userProps": "",
+        "correl": "",
+        "expiry": "",
+        "broker": "mqtt_broker_config",
+        "x": 720,
+        "y": 500,
+        "wires": []
+    },
+    {
+        "id": "mqtt_status_3",
+        "type": "mqtt out",
+        "z": "f6f2187d.f17ca8",
+        "name": "Status Ligne 3",
+        "topic": "usine/ligne3/status",
+        "qos": "1",
+        "retain": "true",
+        "respTopic": "",
+        "contentType": "",
+        "userProps": "",
+        "correl": "",
+        "expiry": "",
+        "broker": "mqtt_broker_config",
+        "x": 720,
+        "y": 540,
+        "wires": []
+    },
+    {
+        "id": "comment_1",
+        "type": "comment",
+        "z": "f6f2187d.f17ca8",
+        "name": "Note Pédagogique - Segmentation",
+        "info": "Ce flow n'a aucun nœud InfluxDB.\nIl se contente de publier sur le broker MQTT.\nC'est le composant Telegraf (côté IT) qui ira lire ces données pour les insérer en base de données.\nCela illustre la segmentation OT/IT : l'équipement OT pousse la donnée à la frontière, sans connaître les systèmes IT internes.",
+        "x": 200,
+        "y": 60,
+        "wires": []
+    }
+]
