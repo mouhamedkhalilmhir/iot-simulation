@@ -20,7 +20,7 @@ services:
     environment:
       - TZ=Europe/Paris
     volumes:
-      - ./nodered/flows.json:/data/flows.json
+      - ./nodered:/data
     networks:
       - ot-network
     # Expose Node-RED UI on port 1880 (optional, but needed for the intern to modify flows)
@@ -49,7 +49,8 @@ services:
       - ./mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf
       - mosquitto-auth:/mosquitto/config
     ports:
-      - "1883:1883"  # MQTT classique
+      - "1883:1883"  # MQTT classique (IT zone — auth required)
+      - "1884:1884"  # MQTT OT zone (no auth — Node-RED + ESP32 sensor)
       - "9001:9001"  # MQTT over WebSockets
     networks:
       - ot-network
@@ -105,11 +106,17 @@ services:
     environment:
       - GF_SECURITY_ADMIN_USER=${GF_SECURITY_ADMIN_USER:-admin}
       - GF_SECURITY_ADMIN_PASSWORD=${GF_SECURITY_ADMIN_PASSWORD:-admin}
-      - GF_AUTH_ANONYMOUS_ENABLED=true
-      - GF_AUTH_ANONYMOUS_ORG_ROLE=Viewer
+      - GF_AUTH_ANONYMOUS_ENABLED=false
       - INFLUXDB_TOKEN=${INFLUXDB_TOKEN:-my-super-secret-auth-token-for-telegraf}
       - INFLUXDB_ORG=${INFLUXDB_ORG:-docodify}
       - INFLUXDB_BUCKET=${INFLUXDB_BUCKET:-production_data}
+      - GF_SMTP_ENABLED=true
+      - GF_SMTP_HOST=smtp.gmail.com:587
+      - GF_SMTP_USER=${SMTP_USER:-}
+      - GF_SMTP_PASSWORD=${SMTP_PASSWORD:-}
+      - GF_SMTP_FROM_ADDRESS=${SMTP_FROM_ADDRESS:-mouhamedkhalilmhir@gmail.com}
+      - GF_SMTP_STARTTLS_POLICY=MandatoryStartTLS
+      - ALERT_EMAIL=${ALERT_EMAIL:-mouhamedkhalilmhir@gmail.com}
     volumes:
       - grafana-data:/var/lib/grafana
       - ./grafana/provisioning:/etc/grafana/provisioning

@@ -1,7 +1,7 @@
 apiVersion: 1
 
 providers:
-  - name: 'Dashboards par defaut'
+  - name: 'Dashboards admin'
     orgId: 1
     folder: 'Simulation IIoT'
     folderUid: ''
@@ -9,4 +9,14 @@ providers:
     disableDeletion: false
     updateIntervalSeconds: 10
     options:
-      path: /etc/grafana/provisioning/dashboards
+      path: /etc/grafana/provisioning/dashboards/admin
+
+  - name: 'Dashboards operateur'
+    orgId: 1
+    folder: 'Operateur'
+    folderUid: ''
+    type: file
+    disableDeletion: false
+    updateIntervalSeconds: 10
+    options:
+      path: /etc/grafana/provisioning/dashboards/general

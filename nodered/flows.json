@@ -43,18 +43,19 @@
                 "p": "payload"
             }
         ],
-        "repeat": "1.2",
+        "repeat": "1.5",
         "crontab": "",
         "once": true,
         "onceDelay": 0.1,
         "topic": "",
         "payload": "1",
         "payloadType": "num",
-        "x": 160,
-        "y": 140,
+        "x": 150,
+        "y": 280,
         "wires": [
             [
-                "calc_rate_ligne1"
+                "calc_rate_ligne1",
+                "660e7997ef86e0d5"
             ]
         ]
     },
@@ -75,11 +76,12 @@
         "topic": "",
         "payload": "1",
         "payloadType": "num",
-        "x": 170,
-        "y": 260,
+        "x": 160,
+        "y": 780,
         "wires": [
             [
-                "calc_rate_ligne2"
+                "calc_rate_ligne2",
+                "6c51c62046418ecf"
             ]
         ]
     },
@@ -100,11 +102,12 @@
         "topic": "",
         "payload": "1",
         "payloadType": "num",
-        "x": 150,
-        "y": 380,
+        "x": 140,
+        "y": 1220,
         "wires": [
             [
-                "calc_rate_ligne3"
+                "calc_rate_ligne3",
+                "600cf2b0c90e50c8"
             ]
         ]
     },
@@ -113,17 +116,21 @@
         "type": "function",
         "z": "f6f2187d.f17ca8",
         "name": "Calcul Taux (Pièces/min)",
-        "func": "let count = context.get('count') || 0;\nlet lastTime = context.get('lastTime') || Date.now();\n\ncount++;\nlet now = Date.now();\nlet elapsed = now - lastTime;\n\n// Calculer le taux toutes les 5 secondes pour lisser\nif (elapsed >= 5000) {\n    let ratePerMinute = (count / (elapsed / 1000)) * 60;\n    // Ajouter une légère variation aléatoire pour le réalisme (+/- 2%)\n    let variation = 1 + ((Math.random() * 0.04) - 0.02);\n    let finalRate = Math.round(ratePerMinute * variation * 10) / 10;\n    \n    context.set('count', 0);\n    context.set('lastTime', now);\n    \n    msg.payload = finalRate;\n    return msg;\n}\n\ncontext.set('count', count);\ncontext.set('lastTime', lastTime);\nreturn null;",
-        "outputs": 1,
+        "func": "let count = context.get('count') || 0;\nlet lastTime = context.get('lastTime') || Date.now();\nlet alertMode = context.get('alertMode') || false;\nlet alertStart = context.get('alertStart') || 0;\n\ncount++;\nlet now = Date.now();\nlet elapsed = now - lastTime;\n\n// SI on est en alerte depuis plus de 30 secondes → on arrete l'alerte\nif (alertMode && (now - alertStart) > 300000) {\n    alertMode = false;\n    context.set('alertMode', false);\n}\n\n// SI on n'est PAS en alerte et que 2 minutes se sont passees\n// → 70% de chance de declencher une alerte\nif (!alertMode && (now - (context.get('lastAlertCheck') || 0)) > 600000) {\n    if (Math.random() < 0.7) {\n        alertMode = true;\n        alertStart = now;\n        context.set('alertMode', true);\n        context.set('alertStart', now);\n    }\n    context.set('lastAlertCheck', now);\n}\n\n// Calcul du taux normal toutes les 5 secondes\nif (elapsed >= 5000) {\n    let ratePerMinute = (count / (elapsed / 1000)) * 60;\n    let variation = 1 + ((Math.random() * 0.04) - 0.02);\n    let finalRate = Math.round(ratePerMinute * variation * 10) / 10;\n\n    if (alertMode) {\n        finalRate = Math.round((15 + Math.random() * 10) * 10) / 10;\n        context.set('count', 0);\n        context.set('lastTime', now);\n        msg.payload = finalRate;\n        var alertMsg = { payload: \"ALERT_ACTIVE\", topic: \"usine/ligne1/alert\" };\n        return [msg, alertMsg];\n    }\n\n    context.set('count', 0);\n    context.set('lastTime', now);\n    msg.payload = finalRate;\n    return [msg, null];\n}\n\ncontext.set('count', count);\ncontext.set('lastTime', lastTime);\nreturn null;",
+        "outputs": 2,
+        "timeout": "",
         "noerr": 0,
         "initialize": "",
         "finalize": "",
         "libs": [],
-        "x": 450,
-        "y": 140,
+        "x": 470,
+        "y": 240,
         "wires": [
             [
                 "mqtt_out_ligne1"
+            ],
+            [
+                "7794f0a862370234"
             ]
         ]
     },
@@ -138,8 +145,8 @@
         "initialize": "",
         "finalize": "",
         "libs": [],
-        "x": 450,
-        "y": 260,
+        "x": 490,
+        "y": 720,
         "wires": [
             [
                 "mqtt_out_ligne2"
@@ -157,8 +164,8 @@
         "initialize": "",
         "finalize": "",
         "libs": [],
-        "x": 450,
-        "y": 380,
+        "x": 530,
+        "y": 1180,
         "wires": [
             [
                 "mqtt_out_ligne3"
@@ -179,8 +186,8 @@
         "correl": "",
         "expiry": "",
         "broker": "mqtt_broker_config",
-        "x": 720,
-        "y": 140,
+        "x": 1160,
+        "y": 200,
         "wires": []
     },
     {
@@ -197,8 +204,8 @@
         "correl": "",
         "expiry": "",
         "broker": "mqtt_broker_config",
-        "x": 720,
-        "y": 260,
+        "x": 1160,
+        "y": 720,
         "wires": []
     },
     {
@@ -215,8 +222,8 @@
         "correl": "",
         "expiry": "",
         "broker": "mqtt_broker_config",
-        "x": 720,
-        "y": 380,
+        "x": 1160,
+        "y": 1180,
         "wires": []
     },
     {
@@ -236,8 +243,8 @@
         "topic": "",
         "payload": "{\"status\":\"online\"}",
         "payloadType": "json",
-        "x": 200,
-        "y": 500,
+        "x": 180,
+        "y": 1920,
         "wires": [
             [
                 "mqtt_status_1",
@@ -260,8 +267,8 @@
         "correl": "",
         "expiry": "",
         "broker": "mqtt_broker_config",
-        "x": 720,
-        "y": 460,
+        "x": 1180,
+        "y": 1800,
         "wires": []
     },
     {
@@ -278,8 +285,8 @@
         "correl": "",
         "expiry": "",
         "broker": "mqtt_broker_config",
-        "x": 720,
-        "y": 500,
+        "x": 1180,
+        "y": 1880,
         "wires": []
     },
     {
@@ -296,18 +303,615 @@
         "correl": "",
         "expiry": "",
         "broker": "mqtt_broker_config",
-        "x": 720,
-        "y": 540,
+        "x": 1180,
+        "y": 1960,
         "wires": []
     },
     {
-        "id": "comment_1",
-        "type": "comment",
+        "id": "3f94b8c88fab2c14",
+        "type": "inject",
         "z": "f6f2187d.f17ca8",
-        "name": "Note Pédagogique - Segmentation",
-        "info": "Ce flow n'a aucun nœud InfluxDB.\nIl se contente de publier sur le broker MQTT.\nC'est le composant Telegraf (côté IT) qui ira lire ces données pour les insérer en base de données.\nCela illustre la segmentation OT/IT : l'équipement OT pousse la donnée à la frontière, sans connaître les systèmes IT internes.",
-        "x": 200,
-        "y": 60,
+        "name": "temperture",
+        "props": [
+            {
+                "p": "payload"
+            },
+            {
+                "p": "topic",
+                "v": "",
+                "vt": "num"
+            }
+        ],
+        "repeat": "60",
+        "crontab": "",
+        "once": true,
+        "onceDelay": 0.1,
+        "topic": "",
+        "payload": "",
+        "payloadType": "date",
+        "x": 110,
+        "y": 1620,
+        "wires": [
+            [
+                "4c79128fc7e2ed9c"
+            ]
+        ]
+    },
+    {
+        "id": "4c79128fc7e2ed9c",
+        "type": "function",
+        "z": "f6f2187d.f17ca8",
+        "name": "simulation",
+        "func": "\nlet lastTemp = context.get('lastTemp') || msg.payload;\n\n// small random step, +/- 0.5\nlet step = Math.random() - 0.5;\nlet newTemp = lastTemp + step;\n\n// clamp so it stays realistic\nif (newTemp > 90) newTemp = 90;\nif (newTemp < 40) newTemp = 40;\n\nnewTemp = Math.round(newTemp * 10) / 10; // keep one decimal\n\ncontext.set('lastTemp', newTemp);\n\nmsg.payload = newTemp;\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 600,
+        "y": 1620,
+        "wires": [
+            [
+                "5de868d4c7012a5f"
+            ]
+        ]
+    },
+    {
+        "id": "5de868d4c7012a5f",
+        "type": "mqtt out",
+        "z": "f6f2187d.f17ca8",
+        "name": "publish  temperature",
+        "topic": "usine/machine/temperature",
+        "qos": "",
+        "retain": "",
+        "respTopic": "",
+        "contentType": "",
+        "userProps": "",
+        "correl": "",
+        "expiry": "",
+        "broker": "mqtt_broker_config",
+        "x": 1200,
+        "y": 1620,
+        "wires": []
+    },
+    {
+        "id": "660e7997ef86e0d5",
+        "type": "function",
+        "z": "f6f2187d.f17ca8",
+        "name": "calcul cumul",
+        "func": "let cumul = context.get('cumul') || 0;\ncumul++;\ncontext.set('cumul', cumul);\nmsg.payload = cumul;\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 450,
+        "y": 360,
+        "wires": [
+            [
+                "29e1304b83d18c07"
+            ]
+        ]
+    },
+    {
+        "id": "29e1304b83d18c07",
+        "type": "mqtt out",
+        "z": "f6f2187d.f17ca8",
+        "name": " cumul ligne 1 ",
+        "topic": "usine/ligne1/cumul",
+        "qos": "",
+        "retain": "",
+        "respTopic": "",
+        "contentType": "",
+        "userProps": "",
+        "correl": "",
+        "expiry": "",
+        "broker": "mqtt_broker_config",
+        "x": 1190,
+        "y": 360,
+        "wires": []
+    },
+    {
+        "id": "6c51c62046418ecf",
+        "type": "function",
+        "z": "f6f2187d.f17ca8",
+        "name": "calcul cumul",
+        "func": "\nlet cumul = context.get('cumul') || 0;\ncumul++;\ncontext.set('cumul', cumul);\nmsg.payload = cumul;\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 450,
+        "y": 800,
+        "wires": [
+            [
+                "5390039556d3f5a4"
+            ]
+        ]
+    },
+    {
+        "id": "600cf2b0c90e50c8",
+        "type": "function",
+        "z": "f6f2187d.f17ca8",
+        "name": "calcul cumul",
+        "func": "let cumul = context.get('cumul') || 0;\ncumul++;\ncontext.set('cumul', cumul);\nmsg.payload = cumul;\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 490,
+        "y": 1260,
+        "wires": [
+            [
+                "1dc14a8a6a2d614a"
+            ]
+        ]
+    },
+    {
+        "id": "5390039556d3f5a4",
+        "type": "mqtt out",
+        "z": "f6f2187d.f17ca8",
+        "name": "cumul ligne 2 ",
+        "topic": "usine/ligne2/cumul",
+        "qos": "",
+        "retain": "",
+        "respTopic": "",
+        "contentType": "",
+        "userProps": "",
+        "correl": "",
+        "expiry": "",
+        "broker": "mqtt_broker_config",
+        "x": 1150,
+        "y": 800,
+        "wires": []
+    },
+    {
+        "id": "1dc14a8a6a2d614a",
+        "type": "mqtt out",
+        "z": "f6f2187d.f17ca8",
+        "name": "cumul ligne 3",
+        "topic": "usine/ligne3/cumul",
+        "qos": "",
+        "retain": "",
+        "respTopic": "",
+        "contentType": "",
+        "userProps": "",
+        "correl": "",
+        "expiry": "",
+        "broker": "mqtt_broker_config",
+        "x": 1150,
+        "y": 1260,
+        "wires": []
+    },
+    {
+        "id": "0e57d1d791f2f0e4",
+        "type": "mqtt out",
+        "z": "f6f2187d.f17ca8",
+        "name": "bonnes peices  ligne 1",
+        "topic": "usine/ligne1/Bonnes",
+        "qos": "",
+        "retain": "",
+        "respTopic": "",
+        "contentType": "",
+        "userProps": "",
+        "correl": "",
+        "expiry": "",
+        "broker": "mqtt_broker_config",
+        "x": 1200,
+        "y": 40,
+        "wires": []
+    },
+    {
+        "id": "7398b9008be96321",
+        "type": "mqtt out",
+        "z": "f6f2187d.f17ca8",
+        "name": "mauvaises peices  ligne 1",
+        "topic": "usine/ligne1/Mauvaises",
+        "qos": "",
+        "retain": "",
+        "respTopic": "",
+        "contentType": "",
+        "userProps": "",
+        "correl": "",
+        "expiry": "",
+        "broker": "mqtt_broker_config",
+        "x": 1210,
+        "y": 100,
+        "wires": []
+    },
+    {
+        "id": "41b443e2fa7431c7",
+        "type": "mqtt out",
+        "z": "f6f2187d.f17ca8",
+        "name": "bonnes peices  ligne 2",
+        "topic": "usine/ligne2/Bonnes",
+        "qos": "",
+        "retain": "",
+        "respTopic": "",
+        "contentType": "",
+        "userProps": "",
+        "correl": "",
+        "expiry": "",
+        "broker": "mqtt_broker_config",
+        "x": 1180,
+        "y": 600,
+        "wires": []
+    },
+    {
+        "id": "328c38a3c6427a12",
+        "type": "mqtt out",
+        "z": "f6f2187d.f17ca8",
+        "name": "mauvaises peices  ligne 2",
+        "topic": "usine/ligne2/Mauvaises",
+        "qos": "",
+        "retain": "",
+        "respTopic": "",
+        "contentType": "",
+        "userProps": "",
+        "correl": "",
+        "expiry": "",
+        "broker": "mqtt_broker_config",
+        "x": 1190,
+        "y": 660,
+        "wires": []
+    },
+    {
+        "id": "184d375b01c5c062",
+        "type": "mqtt out",
+        "z": "f6f2187d.f17ca8",
+        "name": "bonnes peices  ligne 3",
+        "topic": "usine/ligne3/Bonnes",
+        "qos": "",
+        "retain": "",
+        "respTopic": "",
+        "contentType": "",
+        "userProps": "",
+        "correl": "",
+        "expiry": "",
+        "broker": "mqtt_broker_config",
+        "x": 1180,
+        "y": 1040,
+        "wires": []
+    },
+    {
+        "id": "2074871c0a6c2fee",
+        "type": "mqtt out",
+        "z": "f6f2187d.f17ca8",
+        "name": "mauvaises peices  ligne 3",
+        "topic": "usine/ligne3/Mauvaises",
+        "qos": "",
+        "retain": "",
+        "respTopic": "",
+        "contentType": "",
+        "userProps": "",
+        "correl": "",
+        "expiry": "",
+        "broker": "mqtt_broker_config",
+        "x": 1190,
+        "y": 1100,
+        "wires": []
+    },
+    {
+        "id": "d49f60a5427e2a6a",
+        "type": "inject",
+        "z": "f6f2187d.f17ca8",
+        "name": "pulse bonnes pieces ligne 1",
+        "props": [
+            {
+                "p": "payload"
+            },
+            {
+                "p": "topic",
+                "vt": "str"
+            }
+        ],
+        "repeat": "2.5",
+        "crontab": "",
+        "once": true,
+        "onceDelay": 0.1,
+        "topic": "",
+        "payload": "",
+        "payloadType": "date",
+        "x": 160,
+        "y": 40,
+        "wires": [
+            [
+                "0aa4cfee66b0d809"
+            ]
+        ]
+    },
+    {
+        "id": "06ffab96fc0ee623",
+        "type": "inject",
+        "z": "f6f2187d.f17ca8",
+        "name": "pulse mauvaises pieces ligne 1 ",
+        "props": [
+            {
+                "p": "payload"
+            },
+            {
+                "p": "topic",
+                "v": "1",
+                "vt": "num"
+            }
+        ],
+        "repeat": "14.2",
+        "crontab": "",
+        "once": true,
+        "onceDelay": "14.2",
+        "topic": "",
+        "payload": "",
+        "payloadType": "date",
+        "x": 170,
+        "y": 100,
+        "wires": [
+            [
+                "4abb232483d66311"
+            ]
+        ]
+    },
+    {
+        "id": "ebe24ea02f1f789d",
+        "type": "inject",
+        "z": "f6f2187d.f17ca8",
+        "name": "pulse bonnes pieces ligne 2",
+        "props": [
+            {
+                "p": "payload"
+            },
+            {
+                "p": "topic",
+                "v": "1",
+                "vt": "num"
+            }
+        ],
+        "repeat": "3.5",
+        "crontab": "",
+        "once": true,
+        "onceDelay": "3.5",
+        "topic": "",
+        "payload": "",
+        "payloadType": "date",
+        "x": 160,
+        "y": 600,
+        "wires": [
+            [
+                "046eaca462472ee4"
+            ]
+        ]
+    },
+    {
+        "id": "2350d5140fa5f28a",
+        "type": "inject",
+        "z": "f6f2187d.f17ca8",
+        "name": "pulse mauvaises pieces ligne 2",
+        "props": [
+            {
+                "p": "payload"
+            },
+            {
+                "p": "topic",
+                "v": "1",
+                "vt": "num"
+            }
+        ],
+        "repeat": "31.5",
+        "crontab": "",
+        "once": true,
+        "onceDelay": "31.5",
+        "topic": "",
+        "payload": "",
+        "payloadType": "date",
+        "x": 170,
+        "y": 660,
+        "wires": [
+            [
+                "9ea0a73ced689f4d"
+            ]
+        ]
+    },
+    {
+        "id": "87e21f85cabaf762",
+        "type": "inject",
+        "z": "f6f2187d.f17ca8",
+        "name": "pulse bonnes pieces ligne 3",
+        "props": [
+            {
+                "p": "payload"
+            },
+            {
+                "p": "topic",
+                "v": "1",
+                "vt": "num"
+            }
+        ],
+        "repeat": "5.5",
+        "crontab": "",
+        "once": true,
+        "onceDelay": "5.5",
+        "topic": "",
+        "payload": "",
+        "payloadType": "date",
+        "x": 160,
+        "y": 1040,
+        "wires": [
+            [
+                "41499462ef3ef87b"
+            ]
+        ]
+    },
+    {
+        "id": "d870d9acbf28aeec",
+        "type": "inject",
+        "z": "f6f2187d.f17ca8",
+        "name": "pulse mauvaises pieces ligne 3",
+        "props": [
+            {
+                "p": "payload"
+            },
+            {
+                "p": "topic",
+                "v": "1",
+                "vt": "num"
+            }
+        ],
+        "repeat": "85.5",
+        "crontab": "",
+        "once": true,
+        "onceDelay": "85.5",
+        "topic": "",
+        "payload": "",
+        "payloadType": "date",
+        "x": 170,
+        "y": 1100,
+        "wires": [
+            [
+                "3778c2a58b361874"
+            ]
+        ]
+    },
+    {
+        "id": "0aa4cfee66b0d809",
+        "type": "function",
+        "z": "f6f2187d.f17ca8",
+        "name": "calcul cumul",
+        "func": "let cumul = context.get('cumul') || 0;\ncumul++;\ncontext.set('cumul', cumul);\nmsg.payload = cumul;\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 450,
+        "y": 40,
+        "wires": [
+            [
+                "0e57d1d791f2f0e4"
+            ]
+        ]
+    },
+    {
+        "id": "4abb232483d66311",
+        "type": "function",
+        "z": "f6f2187d.f17ca8",
+        "name": "calcul cumul",
+        "func": "let cumul = context.get('cumul') || 0;\ncumul++;\ncontext.set('cumul', cumul);\nmsg.payload = cumul;\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 450,
+        "y": 100,
+        "wires": [
+            [
+                "7398b9008be96321"
+            ]
+        ]
+    },
+    {
+        "id": "046eaca462472ee4",
+        "type": "function",
+        "z": "f6f2187d.f17ca8",
+        "name": "calcul cumul",
+        "func": "let cumul = context.get('cumul') || 0;\ncumul++;\ncontext.set('cumul', cumul);\nmsg.payload = cumul;\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 450,
+        "y": 600,
+        "wires": [
+            [
+                "41b443e2fa7431c7"
+            ]
+        ]
+    },
+    {
+        "id": "9ea0a73ced689f4d",
+        "type": "function",
+        "z": "f6f2187d.f17ca8",
+        "name": "calcul cumul",
+        "func": "let cumul = context.get('cumul') || 0;\ncumul++;\ncontext.set('cumul', cumul);\nmsg.payload = cumul;\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 450,
+        "y": 660,
+        "wires": [
+            [
+                "328c38a3c6427a12"
+            ]
+        ]
+    },
+    {
+        "id": "41499462ef3ef87b",
+        "type": "function",
+        "z": "f6f2187d.f17ca8",
+        "name": "calcul cumul",
+        "func": "let cumul = context.get('cumul') || 0;\ncumul++;\ncontext.set('cumul', cumul);\nmsg.payload = cumul;\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 490,
+        "y": 1040,
+        "wires": [
+            [
+                "184d375b01c5c062"
+            ]
+        ]
+    },
+    {
+        "id": "3778c2a58b361874",
+        "type": "function",
+        "z": "f6f2187d.f17ca8",
+        "name": "calcul cumul",
+        "func": "let cumul = context.get('cumul') || 0;\ncumul++;\ncontext.set('cumul', cumul);\nmsg.payload = cumul;\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 490,
+        "y": 1100,
+        "wires": [
+            [
+                "2074871c0a6c2fee"
+            ]
+        ]
+    },
+    {
+        "id": "7794f0a862370234",
+        "type": "mqtt out",
+        "z": "f6f2187d.f17ca8",
+        "name": "alerte",
+        "topic": "usine/ligne1/alerte",
+        "qos": "",
+        "retain": "",
+        "respTopic": "",
+        "contentType": "",
+        "userProps": "",
+        "correl": "",
+        "expiry": "",
+        "broker": "mqtt_broker_config",
+        "x": 1150,
+        "y": 280,
         "wires": []
     }
 ]
