@@ -1,0 +1,122 @@
+apiVersion: 1
+
+groups:
+  - orgId: 1
+    name: system-shutdown
+    folder: IIoT
+    interval: 30s
+    rules:
+      - uid: shutdown-alert
+        title: Systeme arrete - plus de donnees production
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 180
+              to: 0
+            datasourceUid: InfluxDB_Simulation
+            model:
+              refId: A
+              datasource:
+                type: influxdb
+                uid: InfluxDB_Simulation
+              queryType: query
+              rawQuery: true
+              query: |
+                from(bucket: "production_data")
+                  |> range(start: -2m)
+                  |> filter(fn: (r) => r._measurement == "production")
+                  |> group()
+                  |> count()
+              intervalMs: 1000
+              maxDataPoints: 43200
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              datasource:
+                type: __expr__
+                uid: __expr__
+              conditions:
+                - evaluator:
+                    type: lt
+                    params: [10]
+                  operator:
+                    type: and
+                  query:
+                    params: [A]
+                  reducer:
+                    type: last
+              intervalMs: 1000
+              maxDataPoints: 43200
+        for: 0s
+        noDataState: Alerting
+        execErrState: Alerting
+        labels:
+          severity: critical
+        annotations:
+          summary: Systeme arrete - aucune donnee de production depuis plus de 2 minutes
+          description: Node-RED a cesse d'envoyer les donnees. Verifiez le systeme (VM, Docker, Node-RED).
+        isPaused: true
+
+  - orgId: 1
+    name: ligne-alerts
+    folder: IIoT
+    interval: 30s
+    rules:
+      - uid: ligne-down-alert
+        title: Alerte production - ligne en panne ou en baisse
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 60
+              to: 0
+            datasourceUid: InfluxDB_Simulation
+            model:
+              refId: A
+              datasource:
+                type: influxdb
+                uid: InfluxDB_Simulation
+              queryType: query
+              rawQuery: true
+              query: |
+                from(bucket: "production_data")
+                  |> range(start: -45s)
+                  |> filter(fn: (r) => r._measurement == "alerte")
+                  |> group()
+                  |> count()
+              intervalMs: 1000
+              maxDataPoints: 43200
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              datasource:
+                type: __expr__
+                uid: __expr__
+              conditions:
+                - evaluator:
+                    type: gt
+                    params: [0]
+                  operator:
+                    type: and
+                  query:
+                    params: [A]
+                  reducer:
+                    type: last
+              intervalMs: 1000
+              maxDataPoints: 43200
+        for: 0s
+        noDataState: OK
+        execErrState: Error
+        labels:
+          severity: critical
+        annotations:
+          summary: Alerte de production - une ligne est en panne ou en baisse
+          description: Le systeme a detecte une alerte (ALERT_ACTIVE). Consultez le dashboard pour voir la ligne impactee.
+        isPaused: true

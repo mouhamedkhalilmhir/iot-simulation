@@ -421,13 +421,23 @@
         },
         "links": [
             {
+                "title": "Simulation IIoT",
+                "url": "/dashboards/f/cfu6b5c6iv0u8a/simulation-iiot",
+                "targetBlank": false
+            },
+            {
                 "title": "Production",
-                "url": "/d/production/production",
+                "url": "/d/simu-iiot-production/production",
                 "targetBlank": false
             },
             {
                 "title": "Comparaison",
-                "url": "/d/comparaison/comparaison",
+                "url": "/d/simu-iiot-comparaison/comparaison",
+                "targetBlank": false
+            },
+            {
+                "title": "Environnement",
+                "url": "/d/simu-iiot-environnement/environnement",
                 "targetBlank": false
             }
         ],
@@ -456,6 +466,6 @@
         },
         "title": "Environnement",
         "variables": [],
-        "uid": "env-dash-001"
+        "uid": "simu-iiot-environnement"
     }
 }

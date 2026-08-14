@@ -1,5 +1,6 @@
 # Environnement
 .env
+.venv/
 
 # Données Docker
 grafana-data/
@@ -11,3 +12,23 @@ Thumbs.db
 
 # Node-RED
 nodered/node_modules/
+nodered/*.key
+nodered/*.crt
+nodered/flows_cred.json
+nodered/.config.*
+nodered/.flows.json.backup
+nodered/.sessions.json
+
+# Certificats Mosquitto — SECRETS
+# ca.key = le tampon privé de la CA : ne JAMAIS committer
+# Seuls les scripts .sh de la PKI sont versionnés.
+mosquitto/certs/*
+!mosquitto/certs/*.sh
+mosquitto/pwfile
+
+# Captures réseau / artefacts temporaires
+*.pcap
+*.csr
+client_ext.cnf
+temp_dashboard.json
+js/

@@ -1,262 +1,230 @@
-# Projet Simulation IIoT (Docodify)
+# Projet Simulation IIoT — Stage Docodify
 
-Systeme de monitoring IIoT simulant 3 lignes de production avec detection independante des bonnes et mauvaises pieces, capteur DHT11 temps reel via ESP32, et affichage sur dashboard web, Grafana, et MQTT.
+Plateforme de supervision d'une usine simulée : 3 lignes de production émises par Node-RED, un capteur DHT11 temps réel (ESP32-S3), un broker Mosquitto **chiffré + authentifié par certificats (mTLS)**, une chaîne Telegraf → InfluxDB → Grafana, et un dashboard web en temps réel servi via nginx.
 
-## Architecture
+Ce guide permet d'installer le projet sur une machine vierge, pas à pas.
 
-```
-┌─────────────────────────────────────────────────────────────────────┐
-│  Zone OT (Reseau Industriel)                                        │
-│                                                                     │
-│  Node-RED (Gateway IoT2050)                                         │
-│    ├─ Ligne 1: pulse 1.5s + mauvaises pieces (15%)                  │
-│    ├─ Ligne 2: pulse 2.5s + mauvaises pieces (10%)                  │
-│    └─ Ligne 3: pulse 3.5s + mauvaises pieces (5%)                   │
-│                                                                     │
-│  ESP32-S3 + DHT11 ──publie JSON--> usine/sensor/dht11              │
-└──────────────┬──────────────────────────────────────────────────────┘
-               │ MQTT (port 1884, pas d'auth)
-               ▼
-┌─────────────────────────────────────────────────────────────────────┐
-│  Frontiere OT/IT                                                     │
-│  Mosquitto Broker                                                    │
-│    ├─ Port 1884: OT (Node-RED + ESP32, pas d'auth)                  │
-│    ├─ Port 1883: IT (Telegraf + Dashboard, auth requise)            │
-│    └─ Port 9001: WebSockets                                         │
-└──────────────┬──────────────────────────────────────────────────────┘
-               │
-               ▼
-┌─────────────────────────────────────────────────────────────────────┐
-│  Zone IT (Reseau Informatique)                                       │
-│                                                                     │
-│  Telegraf ──collecte MQTT──> InfluxDB ──Flux──> Grafana             │
-│                                                                     │
-│  Client Web ──WebSocket──> MQTT (temps reel)                        │
-│    └─ Dashboard: gauges, graphiques, console log, capteur DHT11     │
-└─────────────────────────────────────────────────────────────────────┘
+---
+
+## 1. Prérequis
+
+| Outil | Rôle |
+|-------|------|
+| Windows 10/11 | OS supporté (PowerShell requis) |
+| Docker Desktop | Exécution des conteneurs |
+| Git | Clonage du dépôt |
+| Chrome | Le navigateur doit fournir un **certificat client** (mTLS) |
+
+Vérification rapide :
+
+```powershell
+docker --version
+git --version
 ```
 
-## Installation et Lancement
+---
 
-**Prerequis:** Docker et Docker Compose installes.
+## 2. Cloner le dépôt
 
-### 1. Cloner le depot
-
-```bash
-git clone https://github.com/<votre-nom>/iiot-stage-simulation.git
+```powershell
+git clone <URL-DU-REPO>
 cd iiot-stage-simulation
 ```
 
-### 2. Demarrer les services
+---
 
-```bash
+## 3. Créer la configuration `.env`
+
+Aucun secret n'est versionné. On part du modèle :
+
+```powershell
+Copy-Item .env.example .env
+```
+
+Variables importantes à personnaliser (le reste garde les valeurs par défaut) :
+
+| Variable | Description | Défaut |
+|----------|-------------|--------|
+| `MQTT_USER` / `MQTT_PASSWORD` | Compte MQTT zone IT (Telegraf) | telegraf / telegraf_password |
+| `MQTT_OT_USER` / `MQTT_OT_PASSWORD` | Compte MQTT zone OT (Node-RED) | nodered / nodered_password |
+| `INFLUXDB_TOKEN` | Jeton d'écriture InfluxDB | my-super-secret-auth-token-for-telegraf |
+| `SMTP_USER` / `SMTP_PASSWORD` | Alertes email Gmail (mot de passe d'application) | — |
+
+> ⚠️ **Ne jamais commiter `.env`** (déjà exclu par `.gitignore`).
+
+---
+
+## 4. Générer la PKI (CA + certificats)
+
+Tout ce qui est chiffré repose sur **une seule CA privée**. Rien de sensible n'est versionné :
+`git add` ignore `mosquitto/certs/*` (seuls les scripts `.sh` sont conservés).
+
+Génération sur un poste vierge (docker serve à exécuter openssl, absent de Windows) :
+
+```powershell
+docker run --rm -v "C:\chemin\vers\iiot-stage-simulation\mosquitto\certs:/certs" alpine sh /certs/gen_certs.sh
+```
+
+Ce script crée tout : la CA, le certificat serveur broker, le certificat nginx, et 4 certificats clients (`telegraf`, `nodered`, `browser`, `khalil`) + les fichiers `.p12`.
+
+> 🔑 **`ca.key` est le tampon secret de la CA : il reste sur la machine, il n'est JAMAIS committé ni partagé.** Celui qui le possède peut signer n'importe quelle identité.
+
+Fichiers produits dans `mosquitto/certs/` :
+
+| Fichier | Rôle | Sensibilité |
+|---------|------|-------------|
+| `ca.crt` / `ca.key` | Autorité de certification (racine de confiance) | 🔴 ca.key = SECRET |
+| `broker.crt` / `broker.key` | Certificat serveur Mosquitto (8883 / 9001) | clé privée |
+| `nginx.crt` / `nginx.key` | Certificat serveur nginx (3443 / 3444 / 8443) | clé privée |
+| `browser.crt/.key/.p12` | Identité du navigateur | clé privée |
+| `khalil.crt/.key/.p12` | Identité personnelle de l'admin | clé privée |
+| `telegraf.*`, `nodered.*` | Identités machines Telegraf / Node-RED | clé privée |
+
+---
+
+## 5. Faire confiance à la CA et importer les certificats dans Windows
+
+Le navigateur doit **reconnaître la CA** (pour valider les serveurs) et **posséder un certificat client** (pour s'authentifier).
+
+### 5.1 Installer la CA dans les racines de confiance
+
+```powershell
+certutil -user -addstore Root "mosquitto\certs\ca.crt"
+```
+
+### 5.2 Importer les certificats clients
+
+```powershell
+certutil -user -p browserp12pass -importPFX my "mosquitto\certs\browser.p12"
+certutil -user -p khalil-p12pass -importPFX my "mosquitto\certs\khalil.p12"
+```
+
+### 5.3 Redémarrer Chrome complètement
+
+Chrome prend un **instantané du magasin de certificats au démarrage**. Fermer **toutes** les fenêtres Chrome puis rouvrir :
+
+```powershell
+Get-Process chrome -ErrorAction SilentlyContinue | Stop-Process -Force
+```
+
+---
+
+## 6. Démarrer la plateforme
+
+```powershell
 docker compose up -d
 ```
 
-Premier lancement: quelques minutes pour telecharger les images.
+Au premier lancement :
+- les images sont téléchargées (quelques minutes) ;
+- Mosquitto génère automatiquement son fichier `pwfile` avec les comptes `telegraf` et `nodered` ;
+- Telegraf (7 connecteurs MQTT) et Node-RED se connectent en **mTLS** sur `8883`.
 
-### 3. Configurer les secrets (`.env`)
-
-```bash
-cp .env.example .env
-```
-
-Remplir les valeurs dans `.env` (aucun fichier committe ne contient de secret).
-
-| Variable | Description | Valeur par defaut |
-|----------|-------------|-------------------|
-| `MQTT_USER` / `MQTT_PASSWORD` | Compte MQTT zone IT (Telegraf) | telegraf / telegraf_password |
-| `MQTT_OT_USER` / `MQTT_OT_PASSWORD` | Compte MQTT zone OT (Node-RED) | nodered / nodered_password |
-| `INFLUXDB_ORG` / `INFLUXDB_BUCKET` | Org / bucket InfluxDB | docodify / production_data |
-| `INFLUXDB_TOKEN` | Token ecriture InfluxDB | my-super-secret-auth-token-for-telegraf |
-| `SMTP_USER` / `SMTP_PASSWORD` | Gmail + mot de passe d'application | - |
-| `SMTP_FROM_ADDRESS` / `ALERT_EMAIL` | Expediteur / destinataire des alertes | - |
-
-### 4. Auto-demarrage Windows (optionnel)
-
-Copier `start-project.ps1` vers le dossier de demarrage Windows, ou executer:
+Vérification :
 
 ```powershell
-Copy-Item "start-project.ps1" "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Startup\iiot-start.bat"
+docker compose ps
 ```
 
-### 5. Acces aux interfaces
+---
 
-| Interface | URL | Utilisateur |
-|-----------|-----|-------------|
-| Grafana | http://localhost:3000 | admin / admin |
-| Node-RED | http://localhost:1880 | - |
-| Dashboard Web | Ouvrir `mqtt-web-client/login.html` | Identifiants MQTT |
-| InfluxDB | http://localhost:8086 | admin / adminpassword |
-| MQTT (IT) | localhost:1883 | telegraf |
-| MQTT (OT) | localhost:1884 | aucun |
-| MQTT (WebSocket) | localhost:9001 | - |
+## 7. Accès aux interfaces
 
-## MQTT - Arborescence et Donnees
+| Interface | URL | Authentification |
+|-----------|-----|------------------|
+| **Dashboard web (temps réel)** | `https://localhost:3444/login.html` | certificat client + `telegraf`/`telegraf_password` |
+| **Grafana** | `https://localhost:3443` | certificat client + `admin`/`admin` |
+| **InfluxDB** | `https://localhost:8443` | certificat client + `admin`/`adminpassword` |
+| Node-RED (flows) | `http://localhost:1880` | — |
+| MQTT zone IT | `localhost:1883` | `telegraf`/`telegraf_password` |
+| MQTT zone OT | `localhost:1884` (anonyme) | — |
+| MQTT TLS (machines) | `localhost:8883` | certificat + identifiants |
+| MQTT WebSocket (dashboard) | `wss://localhost:9001` | certificat + identifiants |
 
-| Topic | Source | Format | Description |
-|-------|--------|--------|-------------|
-| `usine/ligne1/taux_piece_min` | Node-RED | Float | Taux Ligne 1 (max 60 pcs/min) |
-| `usine/ligne2/taux_piece_min` | Node-RED | Float | Taux Ligne 2 (max 30 pcs/min) |
-| `usine/ligne3/taux_piece_min` | Node-RED | Float | Taux Ligne 3 (max 18 pcs/min) |
-| `usine/ligneX/cumul` | Node-RED | Entier | Nombre total de pieces avant QC |
-| `usine/ligneX/Bonnes` | Node-RED | Entier | Pieces bonnes (apres QC) |
-| `usine/ligneX/Mauvaises` | Node-RED | Entier | Pieces defectueuses (apres QC) |
-| `usine/ligneX/status` | Node-RED | JSON | Heartbeat en ligne |
-| `usine/ligne1/alerte` | Node-RED | String | Signal d'alerte (`ALERT_ACTIVE`) - ligne en panne/baisse |
-| `usine/machine/temperature` | Node-RED | Float | Temperature machine |
-| `usine/sensor/dht11` | ESP32 | JSON | `{"temperature":24.5,"humidity":62.3}` |
+> **Dashboard / Grafana / InfluxDB passent d'abord par nginx** (ports 3444/3443/8443), qui exige un certificat client. Le dashboard se connecte ensuite en direct à Mosquitto sur `wss://localhost:9001`.
 
-### Simulation des 3 lignes
+---
 
-| Ligne | Taux max | Interval principal | Pertes | Interval mauvaises |
-|-------|----------|-------------------|--------|-------------------|
-| Ligne 1 | 60 pcs/min | 1.5s | 15% | 14.17s |
-| Ligne 2 | 30 pcs/min | 2.5s | 10% | 31.5s |
-| Ligne 3 | 18 pcs/min | 3.5s | 5% | 85.5s |
+## 8. Sécurité en un coup d'œil
 
-Formule: `Tb = Tg x (100 - loss) / loss` ou Tg = interval bonnes, Tb = interval mauvaises.
+- **Une seule CA** = une seule racine de confiance pour tout l'environnement.
+- **mTLS** : les machines (Telegraf, Node-RED, navigateur) s'authentifient par certificat **et** par identifiants (`pwfile`) — double identité.
+- `require_certificate true` sur les listeners `8883` et `9001` : sans certificat signé par la CA → connexion coupée.
+- **ACL** (`mosquitto/aclfile`) : chaque identité ne voit que ses topics.
+- **nginx** = checkpoint mTLS devant Grafana/InfluxDB/dashboard (qui ne savent pas vérifier les certificats clients).
+- 🔴 **`ca.key` ne doit jamais être committé, partagé ou copié hors de la machine hôte.**
 
-- **Cumul** = compteur total avant separation QC (inject independant)
-- **Bonnes/Mauvaises** = apres separation QC (independantes du cumul)
-- **Taux** = taux de production en temps reel
+---
 
-## Systeme d'alerte et notification email
+## 9. Dépannage rapide
 
-### Simulation d'une panne (Node-RED)
+| Symptôme | Cause probable | Action |
+|----------|----------------|--------|
+| `No required SSL certificate was sent` | Pas de certificat client | Importer le `.p12` + CA dans Windows, redémarrer Chrome |
+| Le dashboard reste « Deconnecte » | Chrome a un ancien instantané du magasin | `Get-Process chrome … Stop-Process -Force` puis relancer |
+| `unexpected eof while reading` dans Mosquitto | Le client a coupé la poignée de main TLS | Vérifier CA + certificat client côté navigateur |
+| `docker logs` illisible | Logs Mosquitto mélangés | `docker logs mosquitto-broker --since 30s` |
+| openssl introuvable sur Windows | openssl n'existe pas nativement | Lancer openssl via `docker run --rm alpine …` |
 
-- Toutes les **10 minutes**, Ligne 1 a **70% de chance** de passer en mode alerte
-- Pendant l'alerte (**5 minutes**), le taux est force a 15-25 pcs/min au lieu du taux normal
-- Node-RED publie `ALERT_ACTIVE` sur `usine/ligne1/alerte` pendant toute la duree de l'alerte
+---
 
-### Detection (Grafana)
+## 10. Thèmes MQTT
 
-Deux regles d'alerte provisionnees dans `grafana/provisioning/alerting/rules.yml`, evaluees toutes les **30s** :
+| Topic | Source | Format |
+|-------|--------|--------|
+| `usine/ligne{1..3}/taux_piece_min` | Node-RED | Float (pcs/min) |
+| `usine/ligne{1..3}/cumul` | Node-RED | Entier (pièces avant QC) |
+| `usine/ligne{1..3}/Bonnes` | Node-RED | Entier (pièces bonnes) |
+| `usine/ligne{1..3}/Mauvaises` | Node-RED | Entier (pièces défectueuses) |
+| `usine/ligne{1..3}/status` | Node-RED | JSON (heartbeat) |
+| `usine/ligne1/alerte` | Node-RED | `ALERT_ACTIVE` / `ALERT_START` |
+| `usine/machine/temperature` | Node-RED | Float (température machine) |
+| `usine/sensor/dht11` | ESP32 | `{"temperature":24.5,"humidity":62.3}` |
 
-| Regle | Condition (requete Flux) | Etat sans donnee |
-|-------|--------------------------|------------------|
-| `ligne-down-alert` | points `alerte` sur 45s **> 0** → alerte | OK (normal) |
-| `shutdown-alert` | points `production` sur 2 min **< 10** → alerte | Alerting |
+---
 
-### Envoi par email
+## 11. Architecture
 
-1. La regle passe en etat `FIRING`
-2. La notification policy (`notification-policies.yml`) attend **30s** puis route vers le contact point `email-alerts`
-3. Grafana se connecte a `smtp.gmail.com:587` (STARTTLS obligatoire) et envoie l'email a `$ALERT_EMAIL`
-4. Quand l'alerte se resout, Grafana envoie un email de resolution
+```
+ Zone OT                        Frontière                     Zone IT
+───────────────────            ──────────────────           ──────────────────
+ Node-RED ─ 1884 ─┐            Mosquitto                    Telegraf ──► InfluxDB ──► Grafana
+ ESP32/DHT11 ─1884┤            ├ 1884 (OT, anonyme)                (mTLS 8883)         │
+ (WiFi)           └──►         ├ 1883 (IT, user/pass)                                 ▼
+                               ├ 8883 (mTLS: cert+user/pass)                 nginx HTTPS + mTLS
+                               └ 9001 (WSS mTLS: dashboard)                         │
+                                                                        ┌────────────┴───────────┐
+                                                                        ▼                      ▼
+                                                               Dashboard web          Grafana / InfluxDB
+                                                               :3444                  :3443 / :8443
+```
 
-### Configuration email (`.env`)
+---
 
-| Variable | Description |
-|----------|-------------|
-| `SMTP_USER` | Compte Gmail expediteur |
-| `SMTP_PASSWORD` | **Mot de passe d'application** Gmail (generer dans les reglages Google) |
-| `SMTP_FROM_ADDRESS` | Adresse "De:" (doit etre le compte authentifie) |
-| `ALERT_EMAIL` | Destinataire des alertes |
-
-> **Mot de passe d'application Gmail** : Google Compte → Securite → Verification en 2 etapes → Mots de passe d'application. Le mot de passe genere (16 caracteres) doit etre ecrit **sans espaces**.
-
-> **Ne jamais committer `.env`** (deja dans `.gitignore`).
-
-## Capteur DHT11 (ESP32-S3)
-
-### Branchement
-
-| ESP32-S3 | DHT11 |
-|----------|-------|
-| 3.3V | VCC |
-| GPIO4 | DATA |
-| GND | GND |
-| - | NC (pin 3) |
-
-Résistance 4.7kΩ entre VCC et DATA.
-
-### Code Arduino
-
-Voir `esp32-sensor/dht11_publisher/dht11_publisher.ino`
-
-Librairies requises:
-- DHT sensor library (Adafruit)
-- Adafruit Unified Sensor
-
-Parametres de la board:
-- Board: ESP32S3 Dev Module
-- Flash Size: 8MB (OPI)
-- USB CDC On Boot: Enabled
-
-## Stack technique
-
-| Composant | Role | Port |
-|-----------|------|------|
-| Node-RED | Simulation production | 1880 |
-| Mosquitto | Broker MQTT | 1883, 1884, 9001 |
-| Telegraf | Collecte MQTT -> InfluxDB | - |
-| InfluxDB 2.7 | Base time-series | 8086 |
-| Grafana | Dashboards | 3000 |
-| ESP32-S3 + DHT11 | Capteur temperature/humidite | WiFi |
-| Dashboard Web | Monitoring temps reel | navigateur |
-
-## Fichiers du projet
+## 12. Contenu du dépôt
 
 ```
 iiot-stage-simulation/
-├── docker-compose.yml          # Orchestration Docker
-├── start-project.ps1           # Auto-demarrage Docker
-├── .env.example                # Modele de configuration (committe)
-├── .env                        # Secrets reels (NON versionne)
-├── README.md                   # Ce fichier
-│
+├── docker-compose.yml     # Orchestration (5 conteneurs + nginx-proxy)
+├── .env.example           # Modèle de configuration
+├── start-project.ps1      # Démarrage automatique (au boot Windows)
+├── README.md              # Ce guide
+├── nginx/nginx.conf       # Reverse-proxy mTLS (3443, 3444, 8443)
 ├── mosquitto/
-│   └── mosquitto.conf          # Configuration broker (3 listeners)
-│
-├── nodered/
-│   └── flows.json              # Flows simulation 3 lignes + alertes
-│
-├── telegraf/
-│   └── telegraf.conf           # Collecte MQTT -> InfluxDB
-│
-├── influxdb/
-│   └── init-scripts/           # Scripts d'initialisation
-│
-├── grafana/
-│   └── provisioning/
-│       ├── alerting/
-│       │   ├── rules.yml                  # 2 regles d'alerte
-│       │   ├── notification-policies.yml  # Politique de notification
-│       │   └── contact-points.yml         # Contact point email
-│       ├── dashboards/
-│       │   ├── dashboards.yml
-│       │   └── production_dashboard.json  # 10 panneaux
-│       └── datasources/
-│           └── influxdb.yml
-│
-├── mqtt-web-client/
-│   ├── login.html              # Page de connexion
-│   ├── dashboard.html          # Dashboard temps reel
-│   └── js/
-│       ├── tailwind.js
-│       ├── chart.min.js
-│       └── mqtt.min.js
-│
-└── esp32-sensor/
-    ├── SETUP.md                # Guide branchement
-    └── dht11_publisher/
-        └── dht11_publisher.ino # Code Arduino ESP32-S3
+│   ├── mosquitto.conf     # 4 listeners + ACL
+│   ├── aclfile            # Droits par identité
+│   └── certs/*.sh         # Scripts PKI (gen, regen, verify)
+├── nodered/flows.json     # Simulation 3 lignes + alertes
+├── telegraf/telegraf.conf # 7 connecteurs MQTT → InfluxDB (mTLS)
+├── influxdb/              # Init + données
+├── grafana/               # Provisioning (dashboards, alerting, datasources)
+├── mqtt-web-client/       # Dashboard web (login + dashboard)
+└── esp32-sensor/          # Code ESP32-S3 + DHT11
 ```
 
-## Dashboards Grafana (10 panneaux)
+---
 
-1. Taux Ligne 1 (gauge)
-2. Taux Ligne 2 (gauge)
-3. Taux Ligne 3 (gauge)
-4. Temperature Machine (gauge)
-5. Historique production (graphique)
-6. Cumul Ligne 1
-7. Cumul Ligne 2
-8. Cumul Ligne 3
-9. Temperature DHT11 (gauge)
-10. Humidite DHT11 (gauge)
+## 13. Alertes email (optionnel)
 
-## Design
-
-Style ClickHouse: fond noir (#0a0a0a), accent jaune electrique (#faff69), police Inter, bordures sharp 8px, pas d'ombres, teintes sourdes.
+Les règles Grafana (`grafana/provisioning/alerting/rules.yml`) détectent la panne (`usine/ligne1/alerte`) ou la baisse de production et envoient un email via Gmail SMTP si `SMTP_USER`/`SMTP_PASSWORD` sont renseignés dans `.env`.
+Mot de passe d'application Gmail : Google Compte → Sécurité → Validation en 2 étapes → Mots de passe d'application (16 caractères, sans espaces).

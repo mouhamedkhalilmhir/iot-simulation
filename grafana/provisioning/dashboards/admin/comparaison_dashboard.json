@@ -267,7 +267,7 @@
                     "description": "",
                     "id": 7,
                     "links": [],
-                    "title": "bonnes-mauvaises piÃ¨ces ligne 2",
+                    "title": "pieces conformes/non conformes ligne 2",
                     "vizConfig": {
                         "group": "timeseries",
                         "kind": "VizConfig",
@@ -433,7 +433,7 @@
                     "description": "",
                     "id": 8,
                     "links": [],
-                    "title": "bonnes-mauvaises piÃ¨ces ligne 3",
+                    "title": "bonnes-mauvaises pieces ligne 3",
                     "vizConfig": {
                         "group": "timeseries",
                         "kind": "VizConfig",
@@ -580,7 +580,7 @@
                     "description": "",
                     "id": 11,
                     "links": [],
-                    "title": "Comparaison taux Ligne 1 (2 pÃ©riodes)",
+                    "title": "Comparaison taux Ligne 1",
                     "vizConfig": {
                         "group": "timeseries",
                         "kind": "VizConfig",
@@ -715,7 +715,7 @@
                     "description": "",
                     "id": 12,
                     "links": [],
-                    "title": "Comparaison taux Ligne 2 (2 pÃ©riodes)",
+                    "title": "Comparaison taux Ligne 2",
                     "vizConfig": {
                         "group": "timeseries",
                         "kind": "VizConfig",
@@ -850,7 +850,7 @@
                     "description": "",
                     "id": 13,
                     "links": [],
-                    "title": "Comparaison taux Ligne 3 (2 pÃ©riodes)",
+                    "title": "Comparaison taux Ligne 3",
                     "vizConfig": {
                         "group": "timeseries",
                         "kind": "VizConfig",
@@ -1022,13 +1022,23 @@
         },
         "links": [
             {
+                "title": "Simulation IIoT",
+                "url": "/dashboards/f/cfu6b5c6iv0u8a/simulation-iiot",
+                "targetBlank": false
+            },
+            {
                 "title": "Production",
-                "url": "/d/production/production",
+                "url": "/d/simu-iiot-production/production",
+                "targetBlank": false
+            },
+            {
+                "title": "Comparaison",
+                "url": "/d/simu-iiot-comparaison/comparaison",
                 "targetBlank": false
             },
             {
                 "title": "Environnement",
-                "url": "/d/environnement/environnement",
+                "url": "/d/simu-iiot-environnement/environnement",
                 "targetBlank": false
             }
         ],
@@ -1057,6 +1067,6 @@
         },
         "title": "Comparaison",
         "variables": [],
-        "uid": "comp-dash-001"
+        "uid": "simu-iiot-comparaison"
     }
 }

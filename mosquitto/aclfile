@@ -1,0 +1,34 @@
+# =================================================================
+# ACL Mosquitto - Autorisations par utilisateur
+# =================================================================
+# Ordre : user <nom> puis les règles qui s'appliquent à cet utilisateur.
+# Une ligne "topic" SANS user s'applique aux clients anonymes.
+# Le comportement par défaut est REFUSER tout ce qui n'est pas listé.
+# IMPORTANT : les règles anonymes doivent être placées AVANT la première
+# ligne "user", sinon elles sont rattachées au dernier user déclaré.
+
+# -----------------------------------------------------------------
+# Anonymous (port OT 1884, en attendant le compte esp32)
+# -----------------------------------------------------------------
+topic write usine/sensor/#
+
+# -----------------------------------------------------------------
+# User: nodered (passerelle OT) — écrit les données de production
+# -----------------------------------------------------------------
+user nodered
+topic write usine/ligne1/#
+topic write usine/ligne2/#
+topic write usine/ligne3/#
+topic write usine/machine/#
+
+# -----------------------------------------------------------------
+# User: telegraf (agent IT) — lit les données
+# -----------------------------------------------------------------
+user telegraf
+topic read usine/#
+
+# -----------------------------------------------------------------
+# User: esp32 (capteur réel DHT11) — publie son topic capteur
+# -----------------------------------------------------------------
+user esp32
+topic write usine/sensor/#

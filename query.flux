@@ -1,0 +1,5 @@
+from(bucket: "production_data")
+  |> range(start: -1h)
+  |> filter(fn: (r) => r["ligne"] == "ligne3")
+  |> keep(columns: ["_measurement"])
+  |> distinct(column: "_measurement")
