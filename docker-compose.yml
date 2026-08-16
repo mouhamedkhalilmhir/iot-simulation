@@ -79,6 +79,7 @@ services:
       - ./mosquitto/certs/ca.crt:/etc/telegraf/ca.crt:ro
       - ./mosquitto/certs/telegraf.crt:/etc/telegraf/telegraf.crt:ro
       - ./mosquitto/certs/telegraf.key:/etc/telegraf/telegraf.key:ro
+      - ./mosquitto/certs/ca.crt:/etc/telegraf/influxdb_ca.crt:ro
     networks:
       - it-network
     depends_on:
@@ -97,9 +98,14 @@ services:
       - DOCKER_INFLUXDB_INIT_ORG=${INFLUXDB_ORG:-docodify}
       - DOCKER_INFLUXDB_INIT_BUCKET=${INFLUXDB_BUCKET:-production_data}
       - DOCKER_INFLUXDB_INIT_ADMIN_TOKEN=${INFLUXDB_TOKEN:-my-super-secret-auth-token-for-telegraf}
+      # HTTPS sur la liaison Telegraf/Grafana -> InfluxDB
+      - INFLUXD_TLS_CERT=/etc/influxdb/tls/influxdb.crt
+      - INFLUXD_TLS_KEY=/etc/influxdb/tls/influxdb.key
     volumes:
       - influxdb-data:/var/lib/influxdb2
       - ./influxdb/init-scripts:/docker-entrypoint-initdb.d
+      - ./mosquitto/certs/influxdb.crt:/etc/influxdb/tls/influxdb.crt:ro
+      - ./mosquitto/certs/influxdb.key:/etc/influxdb/tls/influxdb.key:ro
     networks:
       - it-network
 
@@ -125,6 +131,7 @@ services:
     volumes:
       - grafana-data:/var/lib/grafana
       - ./grafana/provisioning:/etc/grafana/provisioning
+      - ./mosquitto/certs/ca.crt:/etc/grafana/influxdb_ca.crt:ro
     networks:
       - it-network
     depends_on:

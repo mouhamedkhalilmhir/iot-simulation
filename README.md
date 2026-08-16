@@ -76,6 +76,7 @@ Fichiers produits dans `mosquitto/certs/` :
 | `ca.crt` / `ca.key` | Autorité de certification (racine de confiance) | 🔴 ca.key = SECRET |
 | `broker.crt` / `broker.key` | Certificat serveur Mosquitto (8883 / 9001) | clé privée |
 | `nginx.crt` / `nginx.key` | Certificat serveur nginx (3443 / 3444 / 8443) | clé privée |
+| `influxdb.crt` / `influxdb.key` | Certificat serveur InfluxDB (HTTPS interne 8086) | clé privée |
 | `browser.crt/.key/.p12` | Identité du navigateur | clé privée |
 | `khalil.crt/.key/.p12` | Identité personnelle de l'admin | clé privée |
 | `telegraf.*`, `nodered.*` | Identités machines Telegraf / Node-RED | clé privée |
@@ -152,6 +153,7 @@ docker compose ps
 - `require_certificate true` sur les listeners `8883` et `9001` : sans certificat signé par la CA → connexion coupée.
 - **ACL** (`mosquitto/aclfile`) : chaque identité ne voit que ses topics.
 - **nginx** = checkpoint mTLS devant Grafana/InfluxDB/dashboard (qui ne savent pas vérifier les certificats clients).
+- **HTTPS interne** : le lien Telegraf → InfluxDB et Grafana → InfluxDB passe par `https://influxdb:8086` (certificat `influxdb.crt` signé par la CA). Authentifié par token, transport chiffré.
 - 🔴 **`ca.key` ne doit jamais être committé, partagé ou copié hors de la machine hôte.**
 
 ---
