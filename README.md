@@ -65,7 +65,7 @@ Génération sur un poste vierge (docker serve à exécuter openssl, absent de W
 docker run --rm -v "C:\chemin\vers\iiot-stage-simulation\mosquitto\certs:/certs" alpine sh /certs/gen_certs.sh
 ```
 
-Ce script crée tout : la CA, le certificat serveur broker, le certificat nginx, et 4 certificats clients (`telegraf`, `nodered`, `browser`, `khalil`) + les fichiers `.p12`.
+Ce script crée tout : la CA, le certificat serveur broker, le certificat nginx, le certificat InfluxDB (HTTPS interne), et 4 certificats clients (`telegraf`, `nodered`, `browser`, `khalil`) + les fichiers `.p12`.
 
 > 🔑 **`ca.key` est le tampon secret de la CA : il reste sur la machine, il n'est JAMAIS committé ni partagé.** Celui qui le possède peut signer n'importe quelle identité.
 
@@ -80,6 +80,12 @@ Fichiers produits dans `mosquitto/certs/` :
 | `browser.crt/.key/.p12` | Identité du navigateur | clé privée |
 | `khalil.crt/.key/.p12` | Identité personnelle de l'admin | clé privée |
 | `telegraf.*`, `nodered.*` | Identités machines Telegraf / Node-RED | clé privée |
+
+> ⚠️ **Après toute génération de PKI**, Grafana doit connaître la nouvelle CA (le datasource l'embarque en dur). Exécute :
+> ```powershell
+> docker run --rm -v "C:\chemin\vers\iiot-stage-simulation:/project" alpine sh /project/mosquitto/certs/sync_grafana_ca.sh
+> ```
+> Puis `docker compose restart grafana`.
 
 ---
 
@@ -150,7 +156,7 @@ docker compose ps
 
 - **Une seule CA** = une seule racine de confiance pour tout l'environnement.
 - **mTLS** : les machines (Telegraf, Node-RED, navigateur) s'authentifient par certificat **et** par identifiants (`pwfile`) — double identité.
-- `require_certificate true` sur les listeners `8883` et `9001` : sans certificat signé par la CA → connexion coupée.
+- `require_certificate true` sur le listener `8883` : sans certificat signé par la CA → connexion coupée. (Le websocket `9001` reste chiffré TLS + login/password, sans certificat client — limitation Chromium.)
 - **ACL** (`mosquitto/aclfile`) : chaque identité ne voit que ses topics.
 - **nginx** = checkpoint mTLS devant Grafana/InfluxDB/dashboard (qui ne savent pas vérifier les certificats clients).
 - **HTTPS interne** : le lien Telegraf → InfluxDB et Grafana → InfluxDB passe par `https://influxdb:8086` (certificat `influxdb.crt` signé par la CA). Authentifié par token, transport chiffré.
