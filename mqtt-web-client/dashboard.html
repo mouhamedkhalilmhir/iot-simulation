@@ -3,686 +3,840 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Supervision Production</title>
-    <script src="js/tailwind.js"></script>
-    <script src="js/chart.min.js"></script>
-    <script src="js/mqtt.min.js"></script>
+    <title>Supervision Usine — Simulation IIoT</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.3/dist/mqtt.min.js"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <style>
-        * { font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
-
+        /* =========================================================
+           Palette neutre type salle de controle (inspiree ISA-101) :
+           fonds gris, la couleur est reservee aux etats et aux series.
+           ========================================================= */
         :root {
-            --bg-canvas: #0a0a0a; --bg-surface: #1a1a1a; --bg-elevated: #242424;
-            --border: #2a2a2a; --border-strong: #3a3a3a;
-            --primary: #faff69; --primary-active: #e6eb52;
-            --ink: #ffffff; --body: #cccccc; --muted: #888888; --muted-soft: #5a5a5a; --on-primary: #0a0a0a;
-            --success: #22c55e; --warning: #f59e0b; --error: #ef4444;
-            --sidebar-bg: #1a1a1a; --gauge-bg: #2a2a2a; --log-track: #0a0a0a; --log-thumb: #3a3a3a; --toast-bg: #2a0a0a;
+            --bg: #121314; --surface: #1a1b1d; --surface-2: #212225; --surface-3: #2a2b2e;
+            --border: #2a2c2f; --border-strong: #3a3c40;
+            --text: #ecedee; --text-2: #a9adb2; --text-3: #6e7379;
+            --accent: #d4a24c; --accent-ink: #1a1408; --accent-soft: rgba(212, 162, 76, 0.12);
+            --ok: #4caf6a; --warn: #e0a030; --alarm: #e05a4e; --idle: #6e7379;
+            --ok-soft: rgba(76, 175, 106, 0.12); --warn-soft: rgba(224, 160, 48, 0.12); --alarm-soft: rgba(224, 90, 78, 0.14);
+            --l1: #d4a24c; --l2: #8fb98b; --l3: #c97b5a;
+            --shadow: 0 1px 0 rgba(255, 255, 255, 0.02), 0 1px 2px rgba(0, 0, 0, 0.35);
         }
-        .day-mode {
-            --bg-canvas: #f5f5f5; --bg-surface: #ffffff; --bg-elevated: #f0f0f0;
-            --border: #e0e0e0; --border-strong: #cccccc;
-            --primary: #b8960a; --primary-active: #a38609;
-            --ink: #111111; --body: #444444; --muted: #777777; --muted-soft: #999999; --on-primary: #ffffff;
-            --success: #16a34a; --warning: #d97706; --error: #dc2626;
-            --sidebar-bg: #ffffff; --gauge-bg: #e5e5e5; --log-track: #f5f5f5; --log-thumb: #cccccc; --toast-bg: #fde8e8;
+        body.day-mode {
+            --bg: #eeeff0; --surface: #ffffff; --surface-2: #f6f6f7; --surface-3: #ececee;
+            --border: #dcdde0; --border-strong: #c8cacd;
+            --text: #1b1c1e; --text-2: #50545a; --text-3: #82878d;
+            --accent: #a87a22; --accent-ink: #ffffff; --accent-soft: rgba(168, 122, 34, 0.10);
+            --ok: #2f8a4c; --warn: #b77a10; --alarm: #c0392b; --idle: #82878d;
+            --ok-soft: rgba(47, 138, 76, 0.10); --warn-soft: rgba(183, 122, 16, 0.10); --alarm-soft: rgba(192, 57, 43, 0.10);
+            --l1: #b8862e; --l2: #5f8f5b; --l3: #b0603f;
+            --shadow: 0 1px 2px rgba(16, 17, 18, 0.06);
         }
-        body { background: var(--bg-canvas); color: var(--ink); }
 
-        .log-scroll { height: 180px; overflow-y: auto; }
-        .log-scroll::-webkit-scrollbar { width: 6px; }
-        .log-scroll::-webkit-scrollbar-track { background: var(--log-track); }
-        .log-scroll::-webkit-scrollbar-thumb { background: var(--log-thumb); border-radius: 3px; }
-        .status-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
-        .status-dot.on { background: var(--success); box-shadow: 0 0 6px var(--success); }
-        .status-dot.off { background: var(--error); box-shadow: 0 0 6px var(--error); }
-        .gauge-wrap { position: relative; display: inline-block; }
-        .gauge-wrap svg { display: block; }
-        .gauge-arc-bg { fill: none; stroke: var(--gauge-bg); stroke-width: 12; stroke-linecap: round; }
-        .gauge-arc { fill: none; stroke-width: 12; stroke-linecap: round; transition: stroke-dashoffset 0.5s ease, stroke 0.3s ease; }
-        .gauge-label { position: absolute; bottom: 4px; left: 50%; transform: translateX(-50%); text-align: center; }
-        .gauge-label .num { font-size: 28px; font-weight: 700; letter-spacing: -1px; line-height: 1; }
-        .gauge-label .unit { font-size: 11px; color: var(--muted); display: block; margin-top: 2px; }
-        .line-card { background: var(--bg-surface); border: 1px solid var(--border); border-radius: 8px; padding: 24px; }
-        .stat-label { font-size: 11px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 1.5px; }
-        .stat-value { font-size: 36px; font-weight: 700; letter-spacing: -1.5px; line-height: 1; }
-        .stat-unit { font-size: 13px; color: var(--muted-soft); margin-top: 4px; }
-        .stat-time { font-size: 11px; color: var(--muted-soft); margin-top: 8px; font-family: 'JetBrains Mono', ui-monospace, monospace; }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        html { scroll-behavior: smooth; scroll-padding-top: 76px; }
+        body {
+            font-family: 'IBM Plex Sans', -apple-system, 'Segoe UI', Roboto, sans-serif;
+            background: var(--bg); color: var(--text); font-size: 14px; line-height: 1.45;
+            -webkit-font-smoothing: antialiased;
+        }
+        .mono, .num { font-family: 'IBM Plex Mono', ui-monospace, monospace; font-variant-numeric: tabular-nums; }
+        button { font-family: inherit; }
 
-        .sidebar { position: fixed; top: 0; left: 0; width: 240px; height: 100vh; background: var(--sidebar-bg); border-right: 1px solid var(--border); z-index: 50; display: flex; flex-direction: column; transition: transform 0.3s ease; }
-        .sidebar.collapsed { transform: translateX(-240px); }
-        .sidebar-toggle { position: fixed; top: 16px; left: 16px; z-index: 51; background: var(--bg-surface); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; cursor: pointer; color: var(--muted); transition: left 0.3s ease, color 0.2s; display: flex; align-items: center; justify-content: center; }
-        .sidebar-toggle:hover { color: var(--primary); }
-        .sidebar.collapsed + .sidebar-toggle { left: 0; }
-        .nav-item { display: flex; align-items: center; gap: 10px; padding: 10px 16px; cursor: pointer; border-radius: 6px; transition: background 0.15s; font-size: 13px; color: var(--body); border: 1px solid transparent; }
-        .nav-item:hover { background: var(--bg-elevated); color: var(--ink); }
-        .nav-item.active { background: var(--bg-elevated); border-color: var(--border-strong); color: var(--primary); }
-        .nav-icon { width: 18px; height: 18px; flex-shrink: 0; }
-        .section-hidden { display: none !important; }
+        /* ---------- Barre superieure ---------- */
+        .topbar {
+            position: fixed; inset: 0 0 auto 0; height: 56px; z-index: 40;
+            display: flex; align-items: center; gap: 20px; padding: 0 20px;
+            background: var(--surface); border-bottom: 1px solid var(--border);
+        }
+        .brand { display: flex; align-items: center; gap: 12px; min-width: 220px; }
+        .brand-mark {
+            width: 30px; height: 30px; border-radius: 6px; background: var(--accent); color: var(--accent-ink);
+            display: grid; place-items: center; font: 700 12px 'IBM Plex Mono', monospace; letter-spacing: -0.5px;
+        }
+        .brand-title { font-weight: 600; font-size: 14px; letter-spacing: -0.1px; }
+        .brand-sub { font-size: 11px; color: var(--text-3); }
+        .chips { display: flex; gap: 8px; flex: 1; }
+        .chip {
+            display: inline-flex; align-items: center; gap: 8px; height: 30px; padding: 0 12px;
+            border: 1px solid var(--border); border-radius: 6px; background: var(--surface-2);
+            font-size: 12px; color: var(--text-2); white-space: nowrap;
+        }
+        .chip b { color: var(--text); font-weight: 600; font-family: 'IBM Plex Mono', monospace; }
+        .chip.alarm { border-color: var(--alarm); background: var(--alarm-soft); color: var(--alarm); }
+        .chip.alarm b { color: var(--alarm); }
+        .top-right { display: flex; align-items: center; gap: 16px; }
+        .clock { text-align: right; line-height: 1.15; }
+        .clock .time { font: 600 15px 'IBM Plex Mono', monospace; letter-spacing: 0.3px; }
+        .clock .date { font-size: 11px; color: var(--text-3); }
+        .icon-btn {
+            width: 34px; height: 34px; border-radius: 6px; border: 1px solid var(--border); background: var(--surface-2);
+            color: var(--text-2); display: grid; place-items: center; cursor: pointer; transition: border-color .15s, color .15s;
+        }
+        .icon-btn:hover { color: var(--text); border-color: var(--border-strong); }
+        .icon-btn svg { width: 17px; height: 17px; }
+        .menu-btn { display: none; }
 
-        .topbar { position: fixed; top: 0; left: 0; right: 0; height: 56px; background: var(--bg-surface); border-bottom: 1px solid var(--border); z-index: 40; display: flex; align-items: center; padding: 0 16px 0 56px; gap: 12px; }
-        .main-content { margin-top: 56px; margin-left: 240px; transition: margin-left 0.3s ease; }
-        .main-content.sidebar-collapsed { margin-left: 0; }
+        .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex-shrink: 0; background: var(--idle); }
+        .dot.on, .dot.ok { background: var(--ok); }
+        .dot.off, .dot.alarm { background: var(--alarm); }
+        .dot.warn { background: var(--warn); }
+        .dot.stale { background: var(--idle); }
+        .dot.blink { animation: blink 1.2s steps(2, start) infinite; }
+        @keyframes blink { to { visibility: hidden; } }
 
-        .theme-btn { width: 36px; height: 36px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg-elevated); cursor: pointer; display: flex; align-items: center; justify-content: center; color: var(--muted); transition: color 0.2s, border-color 0.2s; flex-shrink: 0; }
-        .theme-btn:hover { color: var(--primary); border-color: var(--border-strong); }
+        /* ---------- Navigation laterale ---------- */
+        .sidenav {
+            position: fixed; top: 56px; bottom: 0; left: 0; width: 224px; z-index: 30;
+            background: var(--surface); border-right: 1px solid var(--border);
+            display: flex; flex-direction: column; padding: 14px 10px; transition: transform .25s ease;
+        }
+        .nav-group { font-size: 10.5px; font-weight: 600; color: var(--text-3); text-transform: uppercase; letter-spacing: 1.2px; padding: 14px 10px 6px; }
+        .nav-group:first-child { padding-top: 4px; }
+        .nav-item {
+            display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 6px; cursor: pointer;
+            color: var(--text-2); font-size: 13px; border-left: 2px solid transparent; transition: background .12s, color .12s;
+        }
+        .nav-item:hover { background: var(--surface-2); color: var(--text); }
+        .nav-item.active { background: var(--surface-2); color: var(--text); border-left-color: var(--accent); }
+        .nav-item svg { width: 16px; height: 16px; flex-shrink: 0; opacity: .85; }
+        .nav-foot { margin-top: auto; border-top: 1px solid var(--border); padding: 12px 10px 2px; font-size: 12px; color: var(--text-2); }
+        .nav-foot .mono { font-size: 11px; color: var(--text-3); margin-top: 4px; word-break: break-all; }
 
-        .toast-container { position: fixed; bottom: 20px; right: 20px; z-index: 200; display: flex; flex-direction: column; gap: 8px; }
-        .toast { background: var(--toast-bg); border: 1px solid var(--error); border-radius: 8px; padding: 12px 16px; display: flex; align-items: center; gap: 10px; animation: toastIn 0.3s ease; min-width: 300px; }
-        .toast.toast-out { animation: toastOut 0.3s ease forwards; }
-        .toast-icon { width: 20px; height: 20px; color: var(--error); flex-shrink: 0; }
-        .toast-text { font-size: 13px; color: var(--ink); font-weight: 500; }
-        .toast-time { font-size: 11px; color: var(--muted); margin-left: auto; flex-shrink: 0; }
-        @keyframes toastIn { from { opacity: 0; transform: translateX(40px); } to { opacity: 1; transform: translateX(0); } }
-        @keyframes toastOut { from { opacity: 1; transform: translateX(0); } to { opacity: 0; transform: translateX(40px); } }
+        /* ---------- Contenu ---------- */
+        .main { margin: 56px 0 0 224px; padding: 24px 28px 40px; }
+        .wrap { max-width: 1320px; margin: 0 auto; display: flex; flex-direction: column; gap: 28px; }
+        .page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; }
+        .page-head h1 { font-size: 20px; font-weight: 600; letter-spacing: -0.3px; }
+        .page-head p { color: var(--text-3); font-size: 12.5px; margin-top: 2px; }
+        .section-head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 12px; }
+        .section-head h2 { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 1.1px; color: var(--text-2); }
+        .section-head span { font-size: 12px; color: var(--text-3); }
 
-        .fresh-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
-        .fresh-dot.ok { background: var(--success); box-shadow: 0 0 4px var(--success); }
-        .fresh-dot.stale { background: var(--error); box-shadow: 0 0 4px var(--error); animation: pulse 1s infinite; }
-        @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+        .grid { display: grid; gap: 14px; }
+        .g4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+        .g3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+        .g2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 
-        .uptime-bar { font-size: 11px; color: var(--muted-soft); font-family: 'JetBrains Mono', ui-monospace, monospace; display: flex; align-items: center; gap: 6px; }
-        .clock-bar { font-size: 13px; font-weight: 600; color: var(--ink); font-family: 'JetBrains Mono', ui-monospace, monospace; letter-spacing: 0.5px; }
+        .card { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; box-shadow: var(--shadow); }
+        .card-pad { padding: 18px 20px; }
+        .card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 14px 20px; border-bottom: 1px solid var(--border); }
+        .card-title { font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 9px; }
+        .card-sub { font-size: 11.5px; color: var(--text-3); }
+
+        .label { font-size: 11px; font-weight: 500; color: var(--text-3); text-transform: uppercase; letter-spacing: 0.9px; }
+        .value { font: 600 30px 'IBM Plex Mono', monospace; letter-spacing: -1px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+        .value-lg { font-size: 40px; letter-spacing: -1.5px; }
+        .value-sm { font-size: 22px; letter-spacing: -0.5px; }
+        .unit { font-size: 12px; color: var(--text-3); margin-left: 4px; font-family: 'IBM Plex Sans', sans-serif; letter-spacing: 0; font-weight: 400; }
+        .meta { font-size: 11.5px; color: var(--text-3); margin-top: 6px; }
+
+        /* KPI */
+        .kpi { padding: 16px 18px; position: relative; overflow: hidden; }
+        .kpi::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--border-strong); }
+        .kpi.k-accent::before { background: var(--accent); }
+        .kpi.k-ok::before { background: var(--ok); }
+        .kpi.k-alarm::before { background: var(--alarm); }
+        .kpi .value { margin-top: 8px; }
+
+        /* Badges d'etat */
+        .badge {
+            display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 8px; border-radius: 4px;
+            font-size: 10.5px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.8px;
+            background: var(--surface-3); color: var(--text-3);
+        }
+        .badge.ok { background: var(--ok-soft); color: var(--ok); }
+        .badge.warn { background: var(--warn-soft); color: var(--warn); }
+        .badge.alarm { background: var(--alarm-soft); color: var(--alarm); }
+
+        /* Barres de niveau (remplacent les jauges circulaires) */
+        .bar { position: relative; height: 8px; background: var(--surface-3); border-radius: 2px; margin-top: 14px; }
+        .bar-fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; border-radius: 2px; background: var(--idle); transition: width .5s ease, background .3s; }
+        .bar-mark { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--text-3); opacity: .7; }
+        .bar-scale { display: flex; justify-content: space-between; font: 10.5px 'IBM Plex Mono', monospace; color: var(--text-3); margin-top: 6px; }
+
+        .line-swatch { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
+        .kv { display: grid; grid-template-columns: repeat(3, 1fr); border-top: 1px solid var(--border); }
+        .kv > div { padding: 12px 20px; }
+        .kv > div + div { border-left: 1px solid var(--border); }
+        .kv .v { font: 600 16px 'IBM Plex Mono', monospace; margin-top: 3px; font-variant-numeric: tabular-nums; }
+
+        /* Servo */
+        .servo { display: grid; grid-template-columns: 1.4fr 1fr; }
+        .servo-read { display: grid; grid-template-columns: repeat(2, 1fr); }
+        .servo-read > div { padding: 16px 20px; border-bottom: 1px solid var(--border); }
+        .servo-read > div:nth-child(odd) { border-right: 1px solid var(--border); }
+        .servo-read > div:nth-last-child(-n+2) { border-bottom: none; }
+        .servo-ctl { border-left: 1px solid var(--border); padding: 18px 20px; display: flex; flex-direction: column; gap: 14px; background: var(--surface-2); border-radius: 0 0 8px 0; }
+        .seg { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--border-strong); border-radius: 6px; overflow: hidden; }
+        .seg button {
+            height: 38px; border: none; background: var(--surface); color: var(--text); font-size: 13px; font-weight: 600; cursor: pointer;
+            display: flex; align-items: center; justify-content: center; gap: 8px; transition: background .12s;
+        }
+        .seg button + button { border-left: 1px solid var(--border-strong); }
+        .seg button:hover { background: var(--surface-3); }
+        .seg button.sel { background: var(--accent-soft); color: var(--accent); }
+        .slider-row { display: flex; align-items: center; gap: 12px; }
+        input[type=range] { flex: 1; accent-color: var(--accent); }
+        .btn {
+            height: 36px; padding: 0 16px; border-radius: 6px; border: 1px solid var(--accent); background: var(--accent);
+            color: var(--accent-ink); font-weight: 600; font-size: 13px; cursor: pointer; transition: filter .12s;
+        }
+        .btn:hover { filter: brightness(1.08); }
+        .btn-ghost { background: transparent; color: var(--text-2); border-color: var(--border-strong); }
+        .btn-ghost:hover { color: var(--text); filter: none; border-color: var(--text-3); }
+        .feedback { font-size: 12px; color: var(--text-3); min-height: 18px; }
+        .feedback.ok { color: var(--ok); } .feedback.err { color: var(--alarm); }
+
+        /* Graphique */
+        .legend { display: flex; gap: 16px; font-size: 12px; color: var(--text-2); }
+        .legend span { display: inline-flex; align-items: center; gap: 6px; }
+
+        /* Console */
+        .console { height: 220px; overflow-y: auto; font: 12px/1.7 'IBM Plex Mono', monospace; padding: 10px 0; }
+        .console::-webkit-scrollbar { width: 8px; }
+        .console::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 4px; }
+        .log { display: grid; grid-template-columns: 78px 54px 1fr; gap: 10px; padding: 0 20px; }
+        .log:hover { background: var(--surface-2); }
+        .log .t { color: var(--text-3); }
+        .log .k { font-weight: 600; }
+        .log .k.info { color: var(--text-3); } .log .k.ok { color: var(--ok); } .log .k.warn { color: var(--warn); } .log .k.err { color: var(--alarm); } .log .k.cmd { color: var(--accent); }
+        .log .m { color: var(--text-2); word-break: break-all; }
+
+        /* Alarmes */
+        .toasts { position: fixed; right: 20px; bottom: 20px; z-index: 200; display: flex; flex-direction: column; gap: 8px; }
+        .toast {
+            min-width: 320px; display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-radius: 6px;
+            background: var(--surface); border: 1px solid var(--alarm); border-left-width: 4px; box-shadow: 0 8px 24px rgba(0,0,0,.3);
+            animation: tin .25s ease;
+        }
+        .toast.out { animation: tout .25s ease forwards; }
+        .toast svg { width: 18px; height: 18px; color: var(--alarm); flex-shrink: 0; }
+        .toast .tx { font-size: 13px; font-weight: 500; }
+        .toast .tm { margin-left: auto; font: 11px 'IBM Plex Mono', monospace; color: var(--text-3); }
+        @keyframes tin { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+        @keyframes tout { to { opacity: 0; transform: translateY(8px); } }
+
+        /* Fenetre compte */
+        .modal { display: none; position: fixed; inset: 0; z-index: 100; background: rgba(0,0,0,.5); }
+        .modal.open { display: grid; place-items: center; }
+        .modal-box { width: 380px; max-width: 92vw; }
+        .modal-box .row { display: flex; justify-content: space-between; padding: 12px 20px; border-bottom: 1px solid var(--border); font-size: 13px; }
+        .modal-box .row span:first-child { color: var(--text-3); }
+        .modal-actions { display: flex; gap: 10px; padding: 16px 20px; }
+        .modal-actions .btn { flex: 1; }
+
+        @media (max-width: 1100px) {
+            .g4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .g3 { grid-template-columns: 1fr; }
+            .servo { grid-template-columns: 1fr; }
+            .servo-ctl { border-left: none; border-top: 1px solid var(--border); border-radius: 0 0 8px 8px; }
+            .chips .chip:nth-child(n+2) { display: none; }
+        }
+        @media (max-width: 860px) {
+            .sidenav { transform: translateX(-100%); }
+            .sidenav.open { transform: none; box-shadow: 8px 0 24px rgba(0,0,0,.3); }
+            .main { margin-left: 0; padding: 18px 14px 32px; }
+            .menu-btn { display: grid; }
+            .brand { min-width: 0; }
+            .brand-sub, .chips, .clock .date { display: none; }
+            .g2 { grid-template-columns: 1fr; }
+        }
     </style>
 </head>
-<body class="dark min-h-screen flex flex-col">
+<body>
 
-    <aside class="sidebar" id="sidebar">
-        <div class="p-5 border-b" style="border-color: var(--border);">
-            <div style="font-size: 11px; font-weight: 700; color: var(--primary); text-transform: uppercase; letter-spacing: 2px;">Supervision</div>
-            <div style="font-size: 11px; color: var(--muted-soft); margin-top: 2px;">Docodify Technologies</div>
-        </div>
-
-        <div class="p-3 space-y-1">
-            <div style="font-size: 10px; font-weight: 600; color: var(--muted-soft); text-transform: uppercase; letter-spacing: 1.5px; padding: 8px 16px 4px;">Navigation</div>
-
-            <div class="nav-item active" onclick="scrollToSection('section-stats', this)">
-                <svg class="nav-icon" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
-                <span>Statistiques</span>
-            </div>
-            <div class="nav-item" onclick="scrollToSection('section-lines', this)">
-                <svg class="nav-icon" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
-                <span>Lignes de production</span>
-            </div>
-            <div class="nav-item" onclick="scrollToSection('section-cumul', this)">
-                <svg class="nav-icon" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>
-                <span>Cumul pieces</span>
-            </div>
-            <div class="nav-item" onclick="scrollToSection('section-temp', this)">
-                <svg class="nav-icon" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
-                <span>Temperature machine</span>
-            </div>
-            <div class="nav-item" onclick="scrollToSection('section-dht11', this)">
-                <svg class="nav-icon" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z"/></svg>
-                <span>Capteur DHT11</span>
-            </div>
-            <div class="nav-item" onclick="scrollToSection('section-chart', this)">
-                <svg class="nav-icon" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7 12l3-3 3 3 4-4M8 21l4-4 4 4M3 4h18M4 4h16v12a1 1 0 01-1 1H5a1 1 0 01-1-1V4z"/></svg>
-                <span>Graphique temps reel</span>
-            </div>
-            <div class="nav-item" onclick="scrollToSection('section-console', this)">
-                <svg class="nav-icon" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 9l3 3-3 3m5 0h3M5 20h14a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
-                <span>Console MQTT</span>
-            </div>
-        </div>
-
-        <div class="flex-1"></div>
-
-        <div class="p-3 space-y-1" style="border-top: 1px solid var(--border);">
-            <div style="font-size: 10px; font-weight: 600; color: var(--muted-soft); text-transform: uppercase; letter-spacing: 1.5px; padding: 8px 16px 4px;">Compte</div>
-            <div class="nav-item" onclick="openModal('accountModal')">
-                <svg class="nav-icon" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
-                <span>Mon compte</span>
-            </div>
-            <div class="nav-item" onclick="openModal('settingsModal')">
-                <svg class="nav-icon" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.066 2.573c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.573 1.066c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.066-2.573c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
-                <span>Parametres</span>
-            </div>
-        </div>
-
-        <div class="p-4" style="border-top: 1px solid var(--border);">
-            <div class="flex items-center gap-2">
-                <span class="status-dot off" id="statusDot"></span>
-                <span style="font-size: 12px; color: var(--muted);" id="statusText">Deconnecte</span>
-            </div>
-            <div style="font-size: 11px; color: var(--muted-soft); margin-top: 4px;" id="connInfo"></div>
-        </div>
-    </aside>
-
-    <button class="sidebar-toggle" id="sidebarToggle" onclick="toggleSidebar()">
-        <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
-    </button>
-
-    <div class="toast-container" id="toastContainer"></div>
-
-    <div class="topbar" id="topbar">
-        <div class="flex-1" style="margin-left: 0;"></div>
-        <span style="font-size: 15px; font-weight: 700; letter-spacing: -0.5px; color: var(--ink);">Supervision Production</span>
-        <div class="flex-1"></div>
-        <span class="clock-bar" id="clockBar">--:--:--</span>
-        <span class="uptime-bar">
-            <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-            <span id="uptimeBar">00:00:00</span>
-        </span>
-        <button class="theme-btn" id="themeBtn" onclick="toggleTheme()" title="Changer de mode">
-            <svg id="themeIconMoon" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg>
-            <svg id="themeIconSun" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" style="display:none;"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+    <!-- ===================== Barre superieure ===================== -->
+    <header class="topbar">
+        <button class="icon-btn menu-btn" onclick="toggleSidebar()" title="Menu">
+            <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
         </button>
-    </div>
-
-    <div class="main-content" id="mainContent">
-        <main class="px-6 pb-6 pt-4 max-w-7xl mx-auto w-full space-y-6">
-
-            <div id="section-stats" class="grid grid-cols-2 md:grid-cols-3 gap-4">
-                <div class="line-card">
-                    <div class="stat-label mb-2">Total pieces</div>
-                    <div class="stat-value" style="font-size: 32px; color: var(--primary);" id="stat_total">0</div>
-                    <div class="stat-unit">toutes lignes</div>
-                </div>
-                <div class="line-card">
-                    <div class="stat-label mb-2">Taux moyen</div>
-                    <div class="stat-value" style="font-size: 32px; color: var(--success);" id="stat_avg">0</div>
-                    <div class="stat-unit">pcs/min</div>
-                </div>
-                <div class="line-card">
-                    <div class="stat-label mb-2">Bonnes pieces</div>
-                    <div class="stat-value" style="font-size: 32px; color: var(--success);" id="stat_bonnes">0</div>
-                    <div class="stat-unit" id="stat_pct_bonnes">0% du total</div>
-                </div>
-            </div>
-
-            <div id="section-lines" class="grid grid-cols-1 md:grid-cols-3 gap-5">
-                <div class="line-card">
-                    <div class="flex items-center gap-2 mb-4">
-                        <span class="fresh-dot stale" id="fresh1"></span>
-                        <span class="stat-label" style="margin:0;">Ligne 1</span>
-                    </div>
-                    <div class="flex items-center justify-between gap-4">
-                        <div class="flex-1">
-                            <div class="gauge-wrap">
-                                <svg width="180" height="110" viewBox="0 0 180 110">
-                                    <path class="gauge-arc-bg" d="M 20 100 A 70 70 0 0 1 160 100" />
-                                    <path class="gauge-arc" id="gauge1" d="M 20 100 A 70 70 0 0 1 160 100" stroke="#faff69" />
-                                </svg>
-                                <div class="gauge-label">
-                                    <span class="num" style="color: var(--primary);" id="val_ligne1">--</span>
-                                    <span class="unit">pcs/min</span>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="stat-time mt-3" id="time_ligne1">En attente...</div>
-                </div>
-
-                <div class="line-card">
-                    <div class="flex items-center gap-2 mb-4">
-                        <span class="fresh-dot stale" id="fresh2"></span>
-                        <span class="stat-label" style="margin:0;">Ligne 2</span>
-                    </div>
-                    <div class="flex items-center justify-between gap-4">
-                        <div class="flex-1">
-                            <div class="gauge-wrap">
-                                <svg width="180" height="110" viewBox="0 0 180 110">
-                                    <path class="gauge-arc-bg" d="M 20 100 A 70 70 0 0 1 160 100" />
-                                    <path class="gauge-arc" id="gauge2" d="M 20 100 A 70 70 0 0 1 160 100" stroke="#22c55e" />
-                                </svg>
-                                <div class="gauge-label">
-                                    <span class="num" style="color: var(--success);" id="val_ligne2">--</span>
-                                    <span class="unit">pcs/min</span>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="stat-time mt-3" id="time_ligne2">En attente...</div>
-                </div>
-
-                <div class="line-card">
-                    <div class="flex items-center gap-2 mb-4">
-                        <span class="fresh-dot stale" id="fresh3"></span>
-                        <span class="stat-label" style="margin:0;">Ligne 3</span>
-                    </div>
-                    <div class="flex items-center justify-between gap-4">
-                        <div class="flex-1">
-                            <div class="gauge-wrap">
-                                <svg width="180" height="110" viewBox="0 0 180 110">
-                                    <path class="gauge-arc-bg" d="M 20 100 A 70 70 0 0 1 160 100" />
-                                    <path class="gauge-arc" id="gauge3" d="M 20 100 A 70 70 0 0 1 160 100" stroke="#f59e0b" />
-                                </svg>
-                                <div class="gauge-label">
-                                    <span class="num" style="color: var(--warning);" id="val_ligne3">--</span>
-                                    <span class="unit">pcs/min</span>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="stat-time mt-3" id="time_ligne3">En attente...</div>
-                </div>
-            </div>
-
-            <div id="section-cumul" class="grid grid-cols-1 md:grid-cols-3 gap-5">
-                <div class="line-card">
-                    <div class="stat-label mb-3">Cumul Ligne 1</div>
-                    <div class="stat-value" style="color: var(--primary);" id="val_cumul1">--</div>
-                    <div class="stat-unit">pieces totales</div>
-                    <div class="stat-time" id="time_cumul1">En attente...</div>
-                </div>
-                <div class="line-card">
-                    <div class="stat-label mb-3">Cumul Ligne 2</div>
-                    <div class="stat-value" style="color: var(--success);" id="val_cumul2">--</div>
-                    <div class="stat-unit">pieces totales</div>
-                    <div class="stat-time" id="time_cumul2">En attente...</div>
-                </div>
-                <div class="line-card">
-                    <div class="stat-label mb-3">Cumul Ligne 3</div>
-                    <div class="stat-value" style="color: var(--warning);" id="val_cumul3">--</div>
-                    <div class="stat-unit">pieces totales</div>
-                    <div class="stat-time" id="time_cumul3">En attente...</div>
-                </div>
-            </div>
-
-            <div id="section-temp" class="line-card max-w-lg">
-                <div class="stat-label mb-4">Temperature Machine</div>
-                <div class="flex items-center justify-between gap-4">
-                    <div class="flex-1">
-                        <div class="stat-value" style="color: var(--error);" id="val_temp">--</div>
-                        <div class="stat-unit">&deg;C</div>
-                        <div class="stat-time" id="time_temp">En attente...</div>
-                    </div>
-                    <div class="gauge-wrap">
-                        <svg width="200" height="125" viewBox="0 0 200 125">
-                            <path class="gauge-arc-bg" d="M 20 110 A 80 80 0 0 1 180 110" style="stroke-width: 14;" />
-                            <path class="gauge-arc" id="gaugeTemp" d="M 20 110 A 80 80 0 0 1 180 110" stroke="#ef4444" style="stroke-width: 14;" />
-                        </svg>
-                        <div class="gauge-label">
-                            <span class="num" style="color: var(--error); font-size: 32px;" id="val_temp_gauge">--</span>
-                            <span class="unit">&deg;C</span>
-                        </div>
-                    </div>
-                </div>
-                <div class="stat-time mt-3" id="time_temp_card">En attente...</div>
-            </div>
-
-            <div id="section-dht11" class="line-card max-w-lg">
-                <div class="stat-label mb-4">Capteur DHT11 (Temps reel)</div>
-                <div class="flex items-center gap-6">
-                    <div class="flex-1">
-                        <div class="stat-label mb-1">Temperature</div>
-                        <div class="stat-value" style="color: var(--error);" id="val_dht11_temp">--</div>
-                        <div class="stat-unit">&deg;C</div>
-                        <div class="stat-time" id="time_dht11_temp">En attente...</div>
-                    </div>
-                    <div class="flex-1">
-                        <div class="stat-label mb-1">Humidite</div>
-                        <div class="stat-value" style="color: var(--success);" id="val_dht11_hum">--</div>
-                        <div class="stat-unit">%RH</div>
-                        <div class="stat-time" id="time_dht11_hum">En attente...</div>
-                    </div>
-                </div>
-            </div>
-
-            <div id="section-chart" class="rounded-lg p-5" style="background: var(--bg-surface); border: 1px solid var(--border);">
-                <div class="flex items-center justify-between mb-5">
-                    <span class="stat-label">Taux de production en temps reel</span>
-                    <span style="font-size: 11px; color: var(--muted-soft);">Dernieres 30 valeurs</span>
-                </div>
-                <div class="relative" style="height: 260px;">
-                    <canvas id="liveChart"></canvas>
-                </div>
-            </div>
-
-            <div id="section-console" class="rounded-lg overflow-hidden" style="background: var(--bg-surface); border: 1px solid var(--border);">
-                <div class="flex items-center justify-between px-5 py-3" style="border-bottom: 1px solid var(--border);">
-                    <span class="stat-label">Console MQTT</span>
-                    <button id="clearLogs" style="font-size: 12px; color: var(--muted); font-weight: 500; cursor: pointer; background: none; border: none;" onmouseover="this.style.color='var(--ink)'" onmouseout="this.style.color='var(--muted)'">Effacer</button>
-                </div>
-                <div id="logs" class="log-scroll p-4" style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12px;"></div>
-            </div>
-
-        </main>
-    </div>
-
-    <div id="settingsModal" style="display:none; position:fixed; inset:0; z-index:100; background:rgba(0,0,0,0.5); backdrop-filter:blur(4px);" onclick="if(event.target===this)closeModal('settingsModal')">
-        <div style="position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); background:var(--bg-surface); border:1px solid var(--border); border-radius:12px; padding:28px; width:380px; max-width:90vw;">
-            <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:20px;">
-                <span style="font-size:14px; font-weight:700; color:var(--ink);">Parametres</span>
-                <button onclick="closeModal('settingsModal')" style="background:none; border:none; color:var(--muted); cursor:pointer; font-size:18px;">&times;</button>
-            </div>
-            <div class="space-y-3">
-                <div class="nav-item" onclick="toggleTheme()" style="cursor:pointer;">
-                    <svg class="nav-icon" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg>
-                    <span>Changer de theme</span>
-                </div>
-                <div class="nav-item" onclick="window.location.href='login.html'" style="cursor:pointer;">
-                    <svg class="nav-icon" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
-                    <span>Changer de compte</span>
-                </div>
+        <div class="brand">
+            <div class="brand-mark">IIoT</div>
+            <div>
+                <div class="brand-title">Supervision Usine</div>
+                <div class="brand-sub">Simulation IIoT · Docodify Technologies</div>
             </div>
         </div>
-    </div>
-
-    <div id="accountModal" style="display:none; position:fixed; inset:0; z-index:100; background:rgba(0,0,0,0.5); backdrop-filter:blur(4px);" onclick="if(event.target===this)closeModal('accountModal')">
-        <div style="position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); background:var(--bg-surface); border:1px solid var(--border); border-radius:12px; padding:28px; width:380px; max-width:90vw;">
-            <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:20px;">
-                <span style="font-size:14px; font-weight:700; color:var(--ink);">Mon compte</span>
-                <button onclick="closeModal('accountModal')" style="background:none; border:none; color:var(--muted); cursor:pointer; font-size:18px;">&times;</button>
+        <div class="chips">
+            <span class="chip"><i class="dot off" id="statusDot"></i><span id="statusText">Déconnecté</span></span>
+            <span class="chip">Lignes actives <b id="chipLines">0/3</b></span>
+            <span class="chip" id="chipAlarm">Alarmes <b id="chipAlarmCount">0</b></span>
+        </div>
+        <div class="top-right">
+            <div class="clock">
+                <div class="time" id="clockBar">--:--:--</div>
+                <div class="date" id="dateBar">—</div>
             </div>
-            <div style="space-y:3;" class="space-y-3">
-                <div style="margin-bottom:12px;">
-                    <div class="stat-label mb-1">Utilisateur</div>
-                    <div style="font-size:14px; color:var(--ink);" id="accountUser">--</div>
+            <button class="icon-btn" onclick="toggleTheme()" title="Mode jour / nuit">
+                <svg id="themeIconMoon" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg>
+                <svg id="themeIconSun" style="display:none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+            </button>
+            <button class="icon-btn" onclick="openModal('accountModal')" title="Compte">
+                <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
+            </button>
+        </div>
+    </header>
+
+    <!-- ===================== Navigation ===================== -->
+    <nav class="sidenav" id="sidebar">
+        <div class="nav-group">Supervision</div>
+        <div class="nav-item active" data-target="section-stats">
+            <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 5h6v6H4zM14 5h6v6h-6zM4 15h6v4H4zM14 15h6v4h-6z"/></svg>
+            <span>Vue d'ensemble</span>
+        </div>
+        <div class="nav-item" data-target="section-lines">
+            <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 21h18M5 21V9l5 3V9l5 3V5h4v16"/></svg>
+            <span>Lignes de production</span>
+        </div>
+        <div class="nav-item" data-target="section-chart">
+            <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 3v18h18M7 15l4-4 3 3 5-6"/></svg>
+            <span>Tendance cadences</span>
+        </div>
+        <div class="nav-group">Terrain</div>
+        <div class="nav-item" data-target="section-env">
+            <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14 14.76V5a2 2 0 10-4 0v9.76a4 4 0 104 0z"/></svg>
+            <span>Environnement</span>
+        </div>
+        <div class="nav-item" data-target="section-servo">
+            <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+            <span>Actionneur &amp; énergie</span>
+        </div>
+        <div class="nav-group">Système</div>
+        <div class="nav-item" data-target="section-console">
+            <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 9l3 3-3 3m5 0h3M5 20h14a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+            <span>Journal MQTT</span>
+        </div>
+        <div class="nav-foot">
+            <div>Session <span class="mono" id="uptimeBar">00:00:00</span></div>
+            <div class="mono" id="connInfo"></div>
+        </div>
+    </nav>
+
+    <div class="toasts" id="toastContainer"></div>
+
+    <!-- ===================== Contenu ===================== -->
+    <main class="main" id="mainContent">
+        <div class="wrap">
+
+            <div class="page-head">
+                <div>
+                    <h1>Vue d'ensemble de l'usine</h1>
+                    <p>Données temps réel · MQTT chiffré (WSS) · dernière donnée reçue <span class="mono" id="lastUpdate">—</span></p>
                 </div>
-                <div style="margin-bottom:12px;">
-                    <div class="stat-label mb-1">Broker</div>
-                    <div style="font-size:14px; color:var(--ink);" id="accountBroker">--</div>
+            </div>
+
+            <!-- KPI -->
+            <section id="section-stats" class="grid g4">
+                <div class="card kpi k-accent">
+                    <div class="label">Production totale</div>
+                    <div class="value"><span id="stat_total">0</span><span class="unit">pièces</span></div>
+                    <div class="meta">Cumul des 3 lignes</div>
                 </div>
-                <div style="margin-bottom:12px;">
-                    <div class="stat-label mb-1">Statut</div>
-                    <div style="display:flex; align-items:center; gap:6px;">
-                        <span class="status-dot off" id="accountStatusDot"></span>
-                        <span style="font-size:13px; color:var(--body);" id="accountStatusText">Deconnecte</span>
+                <div class="card kpi">
+                    <div class="label">Cadence moyenne</div>
+                    <div class="value"><span id="stat_avg">0.0</span><span class="unit">pcs/min</span></div>
+                    <div class="meta">Moyenne instantanée des lignes</div>
+                </div>
+                <div class="card kpi k-ok">
+                    <div class="label">Taux de conformité</div>
+                    <div class="value"><span id="stat_pct">—</span><span class="unit">%</span></div>
+                    <div class="meta"><span class="mono" id="stat_bonnes">0</span> bonnes · <span class="mono" id="stat_mauvaises">0</span> rebuts</div>
+                </div>
+                <div class="card kpi" id="kpiAlarm">
+                    <div class="label">Alarmes actives</div>
+                    <div class="value"><span id="stat_alarms">0</span></div>
+                    <div class="meta" id="stat_alarm_text">Aucune alarme en cours</div>
+                </div>
+            </section>
+
+            <!-- Lignes -->
+            <section id="section-lines">
+                <div class="section-head"><h2>Lignes de production</h2><span>Cadence en pièces / minute · repère = objectif</span></div>
+                <div class="grid g3" id="lineCards"></div>
+            </section>
+
+            <!-- Tendance -->
+            <section id="section-chart" class="card">
+                <div class="card-head">
+                    <div class="card-title">Tendance des cadences <span class="card-sub">· 30 dernières mesures</span></div>
+                    <div class="legend">
+                        <span><i class="line-swatch" style="background:var(--l1)"></i>Ligne 1</span>
+                        <span><i class="line-swatch" style="background:var(--l2)"></i>Ligne 2</span>
+                        <span><i class="line-swatch" style="background:var(--l3)"></i>Ligne 3</span>
                     </div>
                 </div>
-                <div style="border-top:1px solid var(--border); padding-top:12px; margin-top:4px;">
-                    <button onclick="window.location.href='login.html'" style="width:100%; padding:10px; background:var(--bg-elevated); border:1px solid var(--border); border-radius:6px; color:var(--error); cursor:pointer; font-size:13px; font-weight:600;">Deconnexion</button>
+                <div style="height: 260px; padding: 14px 16px 10px;"><canvas id="liveChart"></canvas></div>
+            </section>
+
+            <!-- Environnement -->
+            <section id="section-env">
+                <div class="section-head"><h2>Environnement</h2><span>Capteurs machine et ambiance</span></div>
+                <div class="grid g2">
+                    <div class="card">
+                        <div class="card-head">
+                            <div class="card-title"><i class="dot stale" id="freshTemp"></i>Température machine</div>
+                            <span class="badge" id="badgeTemp">En attente</span>
+                        </div>
+                        <div class="card-pad">
+                            <div class="value value-lg"><span id="val_temp">--</span><span class="unit">°C</span></div>
+                            <div class="bar"><div class="bar-fill" id="gaugeTemp"></div><div class="bar-mark" style="left:40%" title="Seuil d'alerte 80 °C"></div></div>
+                            <div class="bar-scale"><span>0</span><span>80 °C seuil</span><span>200</span></div>
+                            <div class="meta">Mis à jour <span class="mono" id="time_temp">—</span></div>
+                        </div>
+                    </div>
+                    <div class="card">
+                        <div class="card-head">
+                            <div class="card-title"><i class="dot stale" id="freshDht"></i>Ambiance atelier <span class="card-sub">· ESP32 + DHT11</span></div>
+                            <span class="badge" id="badgeDht">En attente</span>
+                        </div>
+                        <div class="grid g2" style="gap:0;">
+                            <div class="card-pad">
+                                <div class="label">Température</div>
+                                <div class="value" style="margin-top:6px;"><span id="val_dht11_temp">--</span><span class="unit">°C</span></div>
+                            </div>
+                            <div class="card-pad" style="border-left:1px solid var(--border);">
+                                <div class="label">Humidité relative</div>
+                                <div class="value" style="margin-top:6px;"><span id="val_dht11_hum">--</span><span class="unit">%HR</span></div>
+                            </div>
+                        </div>
+                        <div class="meta" style="padding: 0 20px 16px;">Mis à jour <span class="mono" id="time_dht11">—</span></div>
+                    </div>
                 </div>
+            </section>
+
+            <!-- Actionneur -->
+            <section id="section-servo">
+                <div class="section-head"><h2>Actionneur &amp; énergie</h2><span>Vanne ligne 1 (servo SG90) · mesure INA219</span></div>
+                <div class="card">
+                    <div class="card-head">
+                        <div class="card-title"><i class="dot stale" id="freshServo"></i>Vanne ligne 1</div>
+                        <span class="badge" id="badgeServo">Position inconnue</span>
+                    </div>
+                    <div class="servo">
+                        <div class="servo-read">
+                            <div>
+                                <div class="label">Position</div>
+                                <div class="value"><span id="val_servo_angle">--</span><span class="unit">° · <span id="val_servo_state">—</span></span></div>
+                            </div>
+                            <div>
+                                <div class="label">Tension</div>
+                                <div class="value"><span id="val_ina_v">--</span><span class="unit">V</span></div>
+                            </div>
+                            <div>
+                                <div class="label">Courant</div>
+                                <div class="value"><span id="val_ina_i">--</span><span class="unit">mA · pic <span class="mono" id="val_ina_peak">--</span></span></div>
+                            </div>
+                            <div>
+                                <div class="label">Puissance</div>
+                                <div class="value"><span id="val_ina_p">--</span><span class="unit">mW</span></div>
+                            </div>
+                        </div>
+                        <div class="servo-ctl">
+                            <div class="label">Commande</div>
+                            <div class="seg">
+                                <button id="btnOpen" onclick="sendServoCommand('open')">Ouvrir</button>
+                                <button id="btnClose" onclick="sendServoCommand('close')">Fermer</button>
+                            </div>
+                            <div class="label" style="margin-top:4px;">Position manuelle</div>
+                            <div class="slider-row">
+                                <input type="range" id="servoSlider" min="0" max="180" value="0" oninput="document.getElementById('servoSliderVal').textContent = this.value">
+                                <span class="mono" style="min-width:40px; text-align:right;"><span id="servoSliderVal">0</span>°</span>
+                                <button class="btn" onclick="sendServoCommand(document.getElementById('servoSlider').value)">Appliquer</button>
+                            </div>
+                            <div class="feedback" id="servoFeedback">Commande réservée au compte opérateur (ACL).</div>
+                            <div class="meta" style="margin-top:0;">Énergie mise à jour <span class="mono" id="time_ina">—</span></div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Journal -->
+            <section id="section-console" class="card">
+                <div class="card-head">
+                    <div class="card-title">Journal MQTT <span class="card-sub">· abonnement usine/#</span></div>
+                    <button class="btn btn-ghost" id="clearLogs" style="height:30px;">Effacer</button>
+                </div>
+                <div class="console" id="logs"></div>
+            </section>
+
+        </div>
+    </main>
+
+    <!-- ===================== Compte ===================== -->
+    <div class="modal" id="accountModal" onclick="if (event.target === this) closeModal('accountModal')">
+        <div class="card modal-box">
+            <div class="card-head"><div class="card-title">Session</div>
+                <button class="icon-btn" style="width:28px;height:28px;" onclick="closeModal('accountModal')">✕</button></div>
+            <div class="row"><span>Utilisateur</span><span class="mono" id="accountUser">--</span></div>
+            <div class="row"><span>Broker</span><span class="mono" id="accountBroker">--</span></div>
+            <div class="row"><span>Statut</span><span style="display:flex;align-items:center;gap:6px;"><i class="dot off" id="accountStatusDot"></i><span id="accountStatusText">Déconnecté</span></span></div>
+            <div class="modal-actions">
+                <button class="btn btn-ghost" onclick="toggleTheme()">Mode jour / nuit</button>
+                <button class="btn" onclick="logout()">Déconnexion</button>
             </div>
         </div>
     </div>
 
     <script>
-        function toggleSidebar() {
-            var sidebar = document.getElementById('sidebar');
-            var main = document.getElementById('mainContent');
-            sidebar.classList.toggle('collapsed');
-            main.classList.toggle('sidebar-collapsed');
-        }
+        // ================= Configuration des lignes =================
+        // max : echelle de la barre · target : objectif (repere) · low : seuil bas (alarme)
+        var LINES = [
+            { n: 1, max: 60, target: 45, low: 30 },
+            { n: 2, max: 30, target: 20, low: 10 },
+            { n: 3, max: 18, target: 12, low: 8 }
+        ];
+        var STALE_MS = 10000;
 
-        function scrollToSection(sectionId, navEl) {
-            var section = document.getElementById(sectionId);
-            if (section) {
-                section.scrollIntoView({ behavior: 'smooth', block: 'start' });
-            }
-            document.querySelectorAll('.nav-item').forEach(function(el) { el.classList.remove('active'); });
-            if (navEl) navEl.classList.add('active');
-        }
+        function $(id) { return document.getElementById(id); }
+        function cssVar(name) { return getComputedStyle(document.body).getPropertyValue(name).trim(); }
+        function nowTime() { return new Date().toLocaleTimeString('fr-FR'); }
 
+        // Cartes des lignes generees depuis LINES
+        $('lineCards').innerHTML = LINES.map(function (l) {
+            var mark = (l.target / l.max * 100).toFixed(1);
+            return '' +
+            '<div class="card">' +
+              '<div class="card-head">' +
+                '<div class="card-title"><i class="dot stale" id="fresh' + l.n + '"></i>Ligne ' + l.n + '</div>' +
+                '<span class="badge" id="badge' + l.n + '">Hors ligne</span>' +
+              '</div>' +
+              '<div class="card-pad">' +
+                '<div class="value value-lg"><span id="val_ligne' + l.n + '">--</span><span class="unit">pcs/min</span></div>' +
+                '<div class="bar"><div class="bar-fill" id="gauge' + l.n + '"></div><div class="bar-mark" style="left:' + mark + '%"></div></div>' +
+                '<div class="bar-scale"><span>0</span><span>objectif ' + l.target + '</span><span>' + l.max + '</span></div>' +
+              '</div>' +
+              '<div class="kv">' +
+                '<div><div class="label">Cumul</div><div class="v" id="val_cumul' + l.n + '">--</div></div>' +
+                '<div><div class="label">Bonnes</div><div class="v" id="val_bonnes' + l.n + '" style="color:var(--ok)">--</div></div>' +
+                '<div><div class="label">Rebuts</div><div class="v" id="val_mauv' + l.n + '" style="color:var(--alarm)">--</div></div>' +
+              '</div>' +
+            '</div>';
+        }).join('');
+
+        // ================= Navigation =================
+        document.querySelectorAll('.nav-item').forEach(function (el) {
+            el.addEventListener('click', function () {
+                $(el.dataset.target).scrollIntoView({ block: 'start' });
+                document.querySelectorAll('.nav-item').forEach(function (x) { x.classList.remove('active'); });
+                el.classList.add('active');
+                $('sidebar').classList.remove('open');
+            });
+        });
+        function toggleSidebar() { $('sidebar').classList.toggle('open'); }
+
+        // ================= Theme =================
+        function applyTheme(isDay) {
+            document.body.classList.toggle('day-mode', isDay);
+            $('themeIconMoon').style.display = isDay ? 'none' : 'block';
+            $('themeIconSun').style.display = isDay ? 'block' : 'none';
+            if (window.chart) styleChart();
+        }
         function toggleTheme() {
-            document.body.classList.toggle('day-mode');
-            var isDay = document.body.classList.contains('day-mode');
+            var isDay = !document.body.classList.contains('day-mode');
             localStorage.setItem('theme', isDay ? 'day' : 'night');
-            document.getElementById('themeIconMoon').style.display = isDay ? 'none' : 'block';
-            document.getElementById('themeIconSun').style.display = isDay ? 'block' : 'none';
+            applyTheme(isDay);
         }
-        (function() {
-            if (localStorage.getItem('theme') === 'day') {
-                document.body.classList.add('day-mode');
-                document.getElementById('themeIconMoon').style.display = 'none';
-                document.getElementById('themeIconSun').style.display = 'block';
-            }
-        })();
+        applyTheme(localStorage.getItem('theme') === 'day');
 
-        function openModal(id) { document.getElementById(id).style.display = 'block'; }
-        function closeModal(id) { document.getElementById(id).style.display = 'none'; }
+        function openModal(id) { $(id).classList.add('open'); }
+        function closeModal(id) { $(id).classList.remove('open'); }
+        function logout() {
+            localStorage.removeItem('mqtt_password');
+            window.location.href = 'login.html';
+        }
 
+        // ================= Session =================
         var broker = localStorage.getItem('mqtt_broker');
         var username = localStorage.getItem('mqtt_username');
         var password = localStorage.getItem('mqtt_password');
         if (!broker) { window.location.href = 'login.html'; }
+        $('connInfo').textContent = broker;
+        $('accountUser').textContent = username || 'anonyme';
+        $('accountBroker').textContent = broker;
 
-        document.getElementById('connInfo').textContent = broker;
-        document.getElementById('accountUser').textContent = username || 'Anonyme';
-        document.getElementById('accountBroker').textContent = broker;
-
-        var ARC = 220;
-
-        // --- CLOCK + UPTIME ---
+        // ================= Horloge =================
         var startTime = Date.now();
+        function pad(n) { return String(n).padStart(2, '0'); }
         function updateClock() {
-            var now = new Date();
-            var h = String(now.getHours()).padStart(2, '0');
-            var m = String(now.getMinutes()).padStart(2, '0');
-            var s = String(now.getSeconds()).padStart(2, '0');
-            document.getElementById('clockBar').textContent = h + ':' + m + ':' + s;
-            var elapsed = Math.floor((Date.now() - startTime) / 1000);
-            var uh = String(Math.floor(elapsed / 3600)).padStart(2, '0');
-            var um = String(Math.floor((elapsed % 3600) / 60)).padStart(2, '0');
-            var us = String(elapsed % 60).padStart(2, '0');
-            document.getElementById('uptimeBar').textContent = uh + ':' + um + ':' + us;
+            var d = new Date();
+            $('clockBar').textContent = pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds());
+            $('dateBar').textContent = d.toLocaleDateString('fr-FR', { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' });
+            var e = Math.floor((Date.now() - startTime) / 1000);
+            $('uptimeBar').textContent = pad(Math.floor(e / 3600)) + ':' + pad(Math.floor(e % 3600 / 60)) + ':' + pad(e % 60);
         }
         setInterval(updateClock, 1000);
         updateClock();
 
-        // --- TOAST ALERTS ---
+        // ================= Etat des equipements =================
+        // Chaque source a un horodatage ; au-dela de STALE_MS elle passe "hors ligne".
+        var lastSeen = { 1: 0, 2: 0, 3: 0, temp: 0, dht: 0, servo: 0 };
+        var rates = [0, 0, 0], cumul = [0, 0, 0], bonnes = [0, 0, 0], mauvaises = [0, 0, 0];
+        var alarm = { active: false, last: 0 };
+
+        function setBadge(id, cls, text) { var b = $(id); b.className = 'badge ' + cls; b.textContent = text; }
+        function setDot(id, cls) { $(id).className = 'dot ' + cls; }
+        function lineLevel(l, v) { return v >= l.target ? 'ok' : v >= l.low ? 'warn' : 'alarm'; }
+
+        function touch(key) {
+            lastSeen[key] = Date.now();
+            $('lastUpdate').textContent = nowTime();
+        }
+
+        function refreshStates() {
+            var now = Date.now(), active = 0;
+            LINES.forEach(function (l, i) {
+                var fresh = lastSeen[l.n] && now - lastSeen[l.n] < STALE_MS;
+                if (fresh) active++;
+                if (!fresh) {
+                    setDot('fresh' + l.n, 'stale');
+                    setBadge('badge' + l.n, '', lastSeen[l.n] ? 'Hors ligne' : 'En attente');
+                    return;
+                }
+                var lvl = lineLevel(l, rates[i]);
+                var isAlarm = l.n === 1 && alarm.active;
+                setDot('fresh' + l.n, isAlarm ? 'alarm blink' : lvl);
+                if (isAlarm) setBadge('badge' + l.n, 'alarm', 'Alarme');
+                else setBadge('badge' + l.n, lvl, lvl === 'ok' ? 'En marche' : lvl === 'warn' ? 'Sous objectif' : 'Cadence critique');
+            });
+            $('chipLines').textContent = active + '/3';
+
+            [['temp', 'freshTemp', 'badgeTemp'], ['dht', 'freshDht', 'badgeDht']].forEach(function (s) {
+                var fresh = lastSeen[s[0]] && now - lastSeen[s[0]] < STALE_MS;
+                if (!fresh) { setDot(s[1], 'stale'); setBadge(s[2], '', lastSeen[s[0]] ? 'Hors ligne' : 'En attente'); }
+            });
+            if (lastSeen.servo) setDot('freshServo', now - lastSeen.servo < 3 * STALE_MS ? 'ok' : 'stale');
+
+            // l'alarme Node-RED est republiee tant qu'elle dure : sans message depuis 15 s, elle est levee
+            if (alarm.active && now - alarm.last > 15000) alarm.active = false;
+            var count = alarm.active ? 1 : 0;
+            $('stat_alarms').textContent = count;
+            $('chipAlarmCount').textContent = count;
+            $('chipAlarm').classList.toggle('alarm', count > 0);
+            $('kpiAlarm').className = 'card kpi' + (count ? ' k-alarm' : '');
+            $('stat_alarm_text').textContent = count ? 'Ligne 1 · cadence critique' : 'Aucune alarme en cours';
+        }
+        setInterval(refreshStates, 1000);
+
+        function updateStats() {
+            var total = cumul[0] + cumul[1] + cumul[2];
+            var b = bonnes[0] + bonnes[1] + bonnes[2];
+            var m = mauvaises[0] + mauvaises[1] + mauvaises[2];
+            $('stat_total').textContent = total.toLocaleString('fr-FR');
+            $('stat_avg').textContent = ((rates[0] + rates[1] + rates[2]) / 3).toFixed(1);
+            $('stat_bonnes').textContent = b.toLocaleString('fr-FR');
+            $('stat_mauvaises').textContent = m.toLocaleString('fr-FR');
+            $('stat_pct').textContent = (b + m) > 0 ? (b / (b + m) * 100).toFixed(1) : '—';
+        }
+
+        function setBar(id, value, max, level) {
+            var el = $(id);
+            el.style.width = (Math.min(Math.max(value / max, 0), 1) * 100) + '%';
+            el.style.background = 'var(--' + level + ')';
+        }
+
+        // ================= Alarmes =================
         var activeToasts = {};
-        function showToast(ligne, msg) {
-            var id = 'toast-' + ligne;
-            var existing = activeToasts[ligne];
-            if (existing) return;
-            var toast = document.createElement('div');
-            toast.className = 'toast';
-            toast.id = id;
-            toast.innerHTML = '<svg class="toast-icon" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4.5c-.77-.833-2.694-.833-3.464 0L3.34 16.5c-.77.833.192 2.5 1.732 2.5z"/></svg><span class="toast-text">' + msg + '</span><span class="toast-time">' + new Date().toLocaleTimeString() + '</span>';
-            document.getElementById('toastContainer').appendChild(toast);
-            activeToasts[ligne] = toast;
-            setTimeout(function() {
-                toast.classList.add('toast-out');
-                setTimeout(function() { toast.remove(); delete activeToasts[ligne]; }, 300);
+        function showToast(key, msg) {
+            if (activeToasts[key]) return;
+            var t = document.createElement('div');
+            t.className = 'toast';
+            t.innerHTML = '<svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/></svg>' +
+                '<span class="tx"></span><span class="tm">' + nowTime() + '</span>';
+            t.querySelector('.tx').textContent = msg;
+            $('toastContainer').appendChild(t);
+            activeToasts[key] = t;
+            setTimeout(function () {
+                t.classList.add('out');
+                setTimeout(function () { t.remove(); delete activeToasts[key]; }, 250);
             }, 8000);
         }
 
-        // --- FRESHNESS ---
-        var lastMsgTime = { 1: 0, 2: 0, 3: 0 };
-        function markFresh(ligne) {
-            lastMsgTime[ligne] = Date.now();
-            var dot = document.getElementById('fresh' + ligne);
-            if (dot) { dot.classList.remove('stale'); dot.classList.add('ok'); }
-        }
-        function checkFreshness() {
-            var now = Date.now();
-            for (var i = 1; i <= 3; i++) {
-                var dot = document.getElementById('fresh' + i);
-                if (!dot) continue;
-                if (lastMsgTime[i] === 0) continue;
-                if (now - lastMsgTime[i] > 10000) {
-                    dot.classList.remove('ok');
-                    dot.classList.add('stale');
-                }
-            }
-        }
-        setInterval(checkFreshness, 2000);
-
-        var stats = { cumul: [0, 0, 0], rates: [0, 0, 0], bonnes: [0, 0, 0], mauvaises: [0, 0, 0] };
-        function updateStats() {
-            var totalCumul = stats.cumul[0] + stats.cumul[1] + stats.cumul[2];
-            var avgRate = ((stats.rates[0] + stats.rates[1] + stats.rates[2]) / 3).toFixed(1);
-            var totalBonnes = stats.bonnes[0] + stats.bonnes[1] + stats.bonnes[2];
-            var pctBonnes = totalCumul > 0 ? ((totalBonnes / totalCumul) * 100).toFixed(0) : 0;
-            document.getElementById('stat_total').textContent = totalCumul;
-            document.getElementById('stat_avg').textContent = avgRate;
-            document.getElementById('stat_bonnes').textContent = totalBonnes;
-            document.getElementById('stat_pct_bonnes').textContent = pctBonnes + '% du total';
-        }
-        function setGauge(id, value, max) {
-            var el = document.getElementById(id);
-            if (!el) return;
-            var pct = Math.min(Math.max(value / max, 0), 1);
-            el.style.strokeDasharray = ARC;
-            el.style.strokeDashoffset = ARC - (ARC * pct);
-        }
-        function setGaugeColor(id, color) {
-            var el = document.getElementById(id);
-            if (!el) return;
-            el.setAttribute('stroke', color);
-        }
-
+        // ================= Graphique =================
         var MAX_POINTS = 30;
-        var labels = Array(MAX_POINTS).fill('');
-        var chartData = {
-            labels: labels,
-            datasets: [
-                { label: 'Ligne 1', data: Array(MAX_POINTS).fill(null), borderColor: '#faff69', backgroundColor: '#faff6915', tension: 0.4, pointRadius: 0, borderWidth: 2 },
-                { label: 'Ligne 2', data: Array(MAX_POINTS).fill(null), borderColor: '#22c55e', backgroundColor: '#22c55e15', tension: 0.4, pointRadius: 0, borderWidth: 2 },
-                { label: 'Ligne 3', data: Array(MAX_POINTS).fill(null), borderColor: '#f59e0b', backgroundColor: '#f59e0b15', tension: 0.4, pointRadius: 0, borderWidth: 2 }
-            ]
-        };
-
-        var ctx = document.getElementById('liveChart').getContext('2d');
-        var chart = new Chart(ctx, {
+        window.chart = new Chart($('liveChart').getContext('2d'), {
             type: 'line',
-            data: chartData,
+            data: {
+                labels: Array(MAX_POINTS).fill(''),
+                datasets: [1, 2, 3].map(function (n) {
+                    return { label: 'Ligne ' + n, data: Array(MAX_POINTS).fill(null), tension: 0.3, pointRadius: 0, borderWidth: 2, fill: false };
+                })
+            },
             options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                animation: { duration: 300 },
+                responsive: true, maintainAspectRatio: false, animation: { duration: 250 },
                 interaction: { intersect: false, mode: 'index' },
-                plugins: {
-                    legend: { labels: { color: '#888888', usePointStyle: true, pointStyle: 'circle', padding: 20, font: { family: 'Inter', weight: '500' } } },
-                    tooltip: { backgroundColor: '#1a1a1a', titleColor: '#ffffff', bodyColor: '#cccccc', borderColor: '#2a2a2a', borderWidth: 1 }
-                },
-                scales: {
-                    x: { display: false },
-                    y: { grid: { color: '#2a2a2a' }, ticks: { color: '#5a5a5a', font: { family: 'Inter' } }, beginAtZero: true }
-                }
+                plugins: { legend: { display: false } },
+                scales: { x: { display: false }, y: { beginAtZero: true } }
             }
         });
-
-        function pushChart(lineIndex, value) {
-            var d = chart.data.datasets[lineIndex].data;
-            d.push(value);
+        function styleChart() {
+            var grid = cssVar('--border'), tick = cssVar('--text-3');
+            chart.data.datasets.forEach(function (ds, i) { ds.borderColor = cssVar('--l' + (i + 1)); });
+            chart.options.scales.y.grid = { color: grid };
+            chart.options.scales.y.border = { display: false };
+            chart.options.scales.y.ticks = { color: tick, font: { family: 'IBM Plex Mono', size: 11 } };
+            chart.options.plugins.tooltip = {
+                backgroundColor: cssVar('--surface'), titleColor: cssVar('--text'), bodyColor: cssVar('--text-2'),
+                borderColor: cssVar('--border-strong'), borderWidth: 1, bodyFont: { family: 'IBM Plex Mono' }
+            };
+            chart.update('none');
+        }
+        styleChart();
+        function pushChart(i, v) {
+            var d = chart.data.datasets[i].data;
+            d.push(v);
             if (d.length > MAX_POINTS) d.shift();
             chart.update('none');
         }
 
-        var logsEl = document.getElementById('logs');
-        function addLog(msg, color) {
-            color = color || '#22c55e';
-            var time = new Date().toLocaleTimeString();
-            var line = document.createElement('div');
-            line.style.color = color;
-            line.textContent = '[' + time + '] ' + msg;
-            logsEl.appendChild(line);
+        // ================= Journal =================
+        var logsEl = $('logs');
+        function addLog(msg, kind) {
+            kind = kind || 'info';
+            var tags = { info: 'MSG', ok: 'OK', warn: 'WARN', err: 'ERR', cmd: 'CMD' };
+            var row = document.createElement('div');
+            row.className = 'log';
+            row.innerHTML = '<span class="t"></span><span class="k ' + kind + '">' + tags[kind] + '</span><span class="m"></span>';
+            row.querySelector('.t').textContent = nowTime();
+            row.querySelector('.m').textContent = msg;
+            logsEl.appendChild(row);
+            while (logsEl.children.length > 300) logsEl.removeChild(logsEl.firstChild);
             logsEl.scrollTop = logsEl.scrollHeight;
         }
-        document.getElementById('clearLogs').addEventListener('click', function() { logsEl.innerHTML = ''; });
+        $('clearLogs').addEventListener('click', function () { logsEl.innerHTML = ''; });
 
         function setStatus(connected) {
-            var dot = document.getElementById('statusDot');
-            var text = document.getElementById('statusText');
-            var aDot = document.getElementById('accountStatusDot');
-            var aText = document.getElementById('accountStatusText');
-            if (connected) {
-                dot.classList.remove('off'); dot.classList.add('on'); text.textContent = 'Connecte';
-                if (aDot) { aDot.classList.remove('off'); aDot.classList.add('on'); }
-                if (aText) { aText.textContent = 'Connecte'; }
-            } else {
-                dot.classList.remove('on'); dot.classList.add('off'); text.textContent = 'Deconnecte';
-                if (aDot) { aDot.classList.remove('on'); aDot.classList.add('off'); }
-                if (aText) { aText.textContent = 'Deconnecte'; }
-            }
+            ['statusDot', 'accountStatusDot'].forEach(function (id) { $(id).className = 'dot ' + (connected ? 'on' : 'off'); });
+            ['statusText', 'accountStatusText'].forEach(function (id) { $(id).textContent = connected ? 'Broker connecté' : 'Déconnecté'; });
         }
 
-        function updateCard(id, timeId, value) {
-            document.getElementById(id).textContent = value;
-            if (timeId) document.getElementById(timeId).textContent = new Date().toLocaleTimeString();
-        }
-
+        // ================= MQTT =================
         var client = mqtt.connect(broker, {
             username: username,
             password: password,
             clientId: 'web-dash-' + Math.random().toString(16).substr(2, 8)
         });
 
-        client.on('connect', function() {
+        client.on('connect', function () {
             setStatus(true);
-            addLog('Connecte au broker!', '#22c55e');
-            client.subscribe('usine/#', function(err) {
-                if (!err) addLog('Souscrit a usine/#', '#faff69');
+            addLog('Connecté au broker ' + broker, 'ok');
+            client.subscribe('usine/#', function (err) {
+                if (!err) addLog('Abonné à usine/#', 'ok');
             });
         });
 
-        client.on('message', function(topic, message) {
+        client.on('message', function (topic, message) {
             var msg = message.toString();
-            addLog(topic + ' -> ' + msg);
+            if (msg) addLog(topic + '  ' + msg);
+            var p = topic.split('/');            // usine/<zone>/<mesure>[/...]
+            var lineMatch = /^ligne([1-3])$/.exec(p[1] || '');
+            var i = lineMatch ? parseInt(lineMatch[1], 10) - 1 : -1;
+            var leaf = p[2];
 
-            if (topic.indexOf('ligne1') !== -1 && topic.indexOf('taux_piece_min') !== -1) {
-                var v = parseFloat(msg);
-                stats.rates[0] = v; updateStats();
-                updateCard('val_ligne1', 'time_ligne1', msg);
-                setGauge('gauge1', v, 60);
-                setGaugeColor('gauge1', v >= 45 ? '#22c55e' : v >= 30 ? '#faff69' : '#ef4444');
-                pushChart(0, v);
-                markFresh(1);
-            } else if (topic.indexOf('ligne2') !== -1 && topic.indexOf('taux_piece_min') !== -1) {
-                var v = parseFloat(msg);
-                stats.rates[1] = v; updateStats();
-                updateCard('val_ligne2', 'time_ligne2', msg);
-                setGauge('gauge2', v, 30);
-                setGaugeColor('gauge2', v >= 20 ? '#22c55e' : v >= 10 ? '#faff69' : '#ef4444');
-                pushChart(1, v);
-                markFresh(2);
-            } else if (topic.indexOf('ligne3') !== -1 && topic.indexOf('taux_piece_min') !== -1) {
-                var v = parseFloat(msg);
-                stats.rates[2] = v; updateStats();
-                updateCard('val_ligne3', 'time_ligne3', msg);
-                setGauge('gauge3', v, 18);
-                setGaugeColor('gauge3', v >= 12 ? '#22c55e' : v >= 8 ? '#faff69' : '#ef4444');
-                pushChart(2, v);
-                markFresh(3);
-            } else if (topic.indexOf('ligne1') !== -1 && topic.indexOf('cumul') !== -1) {
-                stats.cumul[0] = parseInt(msg) || 0; updateStats();
-                updateCard('val_cumul1', 'time_cumul1', msg);
-            } else if (topic.indexOf('ligne2') !== -1 && topic.indexOf('cumul') !== -1) {
-                stats.cumul[1] = parseInt(msg) || 0; updateStats();
-                updateCard('val_cumul2', 'time_cumul2', msg);
-            } else if (topic.indexOf('ligne3') !== -1 && topic.indexOf('cumul') !== -1) {
-                stats.cumul[2] = parseInt(msg) || 0; updateStats();
-                updateCard('val_cumul3', 'time_cumul3', msg);
-            } else if (topic.indexOf('ligne1') !== -1 && topic.indexOf('Bonnes') !== -1) {
-                stats.bonnes[0] = parseInt(msg) || 0; updateStats();
-            } else if (topic.indexOf('ligne2') !== -1 && topic.indexOf('Bonnes') !== -1) {
-                stats.bonnes[1] = parseInt(msg) || 0; updateStats();
-            } else if (topic.indexOf('ligne3') !== -1 && topic.indexOf('Bonnes') !== -1) {
-                stats.bonnes[2] = parseInt(msg) || 0; updateStats();
-            } else if (topic.indexOf('ligne1') !== -1 && topic.indexOf('Mauvaises') !== -1) {
-                stats.mauvaises[0] = parseInt(msg) || 0; updateStats();
-            } else if (topic.indexOf('ligne2') !== -1 && topic.indexOf('Mauvaises') !== -1) {
-                stats.mauvaises[1] = parseInt(msg) || 0; updateStats();
-            } else if (topic.indexOf('ligne3') !== -1 && topic.indexOf('Mauvaises') !== -1) {
-                stats.mauvaises[2] = parseInt(msg) || 0; updateStats();
-            } else if (topic.indexOf('ligne1') !== -1 && topic.indexOf('alert') !== -1) {
+            if (i >= 0 && p.length === 3 && leaf === 'taux_piece_min') {
+                var l = LINES[i], v = parseFloat(msg);
+                if (isNaN(v)) return;
+                rates[i] = v; updateStats();
+                $('val_ligne' + l.n).textContent = v.toFixed(1);
+                setBar('gauge' + l.n, v, l.max, lineLevel(l, v));
+                pushChart(i, v);
+                touch(l.n);
+            } else if (i >= 0 && p.length === 3 && leaf === 'cumul') {
+                cumul[i] = parseInt(msg, 10) || 0; updateStats();
+                $('val_cumul' + (i + 1)).textContent = cumul[i].toLocaleString('fr-FR');
+            } else if (i >= 0 && p.length === 3 && leaf === 'Bonnes') {
+                bonnes[i] = parseInt(msg, 10) || 0; updateStats();
+                $('val_bonnes' + (i + 1)).textContent = bonnes[i].toLocaleString('fr-FR');
+            } else if (i >= 0 && p.length === 3 && leaf === 'Mauvaises') {
+                mauvaises[i] = parseInt(msg, 10) || 0; updateStats();
+                $('val_mauv' + (i + 1)).textContent = mauvaises[i].toLocaleString('fr-FR');
+            } else if (i === 0 && leaf === 'alerte') {
                 if (msg === 'ALERT_START' || msg === 'ALERT_ACTIVE') {
-                    showToast(1, 'Ligne 1 : Alerte - Taux critique detecte');
+                    alarm.active = true; alarm.last = Date.now();
+                    showToast('l1', 'Ligne 1 — alarme : cadence critique détectée');
+                    refreshStates();
                 }
-            } else if (topic.indexOf('temperature') !== -1 && topic.indexOf('sensor') === -1) {
-                var tempVal = parseFloat(msg);
-                updateCard('val_temp', 'time_temp', msg);
-                document.getElementById('val_temp_gauge').textContent = msg;
-                document.getElementById('time_temp_card').textContent = new Date().toLocaleTimeString();
-                setGauge('gaugeTemp', tempVal, 200);
+            } else if (topic === 'usine/machine/temperature') {
+                var t = parseFloat(msg);
+                if (isNaN(t)) return;
+                var lvl = t >= 120 ? 'alarm' : t >= 80 ? 'warn' : 'ok';
+                $('val_temp').textContent = t.toFixed(1);
+                setBar('gaugeTemp', t, 200, lvl);
+                setDot('freshTemp', lvl);
+                setBadge('badgeTemp', lvl, lvl === 'ok' ? 'Normale' : lvl === 'warn' ? 'Élevée' : 'Critique');
+                $('time_temp').textContent = nowTime();
+                touch('temp');
             } else if (topic === 'usine/sensor/dht11') {
                 try {
-                    var data = JSON.parse(msg);
-                    if (data.temperature !== undefined) {
-                        updateCard('val_dht11_temp', 'time_dht11_temp', data.temperature.toFixed(1));
-                    }
-                    if (data.humidity !== undefined) {
-                        updateCard('val_dht11_hum', 'time_dht11_hum', data.humidity.toFixed(1));
-                    }
-                } catch(e) {}
+                    var d = JSON.parse(msg);
+                    if (d.temperature !== undefined) $('val_dht11_temp').textContent = d.temperature.toFixed(1);
+                    if (d.humidity !== undefined) $('val_dht11_hum').textContent = d.humidity.toFixed(1);
+                    $('time_dht11').textContent = nowTime();
+                    setDot('freshDht', 'ok'); setBadge('badgeDht', 'ok', 'En ligne');
+                    touch('dht');
+                } catch (e) {}
+            } else if (topic === 'usine/machine/energie') {
+                try {
+                    var e = JSON.parse(msg);
+                    if (e.voltage !== undefined) $('val_ina_v').textContent = e.voltage.toFixed(2);
+                    if (e.current_mA !== undefined) $('val_ina_i').textContent = e.current_mA.toFixed(0);
+                    if (e.current_peak_mA !== undefined) $('val_ina_peak').textContent = e.current_peak_mA.toFixed(0);
+                    if (e.power_mW !== undefined) $('val_ina_p').textContent = e.power_mW.toFixed(0);
+                    $('time_ina').textContent = nowTime();
+                    touch('servo');
+                } catch (err) {}
+            } else if (topic === 'usine/ligne1/servo/etat') {
+                if (!msg) return;               // etat retenu efface
+                try {
+                    var sv = JSON.parse(msg);
+                    var labels = { open: 'ouverte', closed: 'fermée', custom: 'position libre' };
+                    $('val_servo_angle').textContent = sv.angle;
+                    $('val_servo_state').textContent = labels[sv.state] || sv.state;
+                    $('servoSlider').value = sv.angle;
+                    $('servoSliderVal').textContent = sv.angle;
+                    $('btnOpen').classList.toggle('sel', sv.state === 'open');
+                    $('btnClose').classList.toggle('sel', sv.state === 'closed');
+                    setBadge('badgeServo', sv.state === 'open' ? 'ok' : '', 'Vanne ' + (labels[sv.state] || sv.state));
+                    var fb = $('servoFeedback');
+                    fb.className = 'feedback ok';
+                    fb.textContent = 'Position confirmée par l\'ESP32 : ' + sv.angle + '° (' + nowTime() + ')';
+                    touch('servo');
+                } catch (err) {}
             }
         });
 
-        client.on('error', function(err) {
-            addLog('Erreur: ' + err.message, '#ef4444');
+        // Commande du servo : seul le compte du dashboard a le droit d'ecrire
+        // sur usine/ligne1/commande (ACL). Message non retenu : un ESP32 qui
+        // redemarre ne rejoue pas une ancienne commande.
+        function sendServoCommand(cmd) {
+            var fb = $('servoFeedback');
+            if (!client.connected) {
+                fb.className = 'feedback err'; fb.textContent = 'Commande non envoyée : broker déconnecté.';
+                addLog('Commande non envoyée : déconnecté', 'err');
+                return;
+            }
+            client.publish('usine/ligne1/commande', String(cmd), { qos: 1, retain: false }, function (err) {
+                if (err) {
+                    fb.className = 'feedback err'; fb.textContent = 'Commande refusée : ' + err.message;
+                    addLog('Commande refusée : ' + err.message, 'err');
+                } else {
+                    fb.className = 'feedback'; fb.textContent = 'Commande « ' + cmd + ' » envoyée, en attente de confirmation…';
+                    addLog('usine/ligne1/commande  ' + cmd, 'cmd');
+                }
+            });
+        }
+
+        client.on('error', function (err) {
+            addLog('Erreur : ' + err.message, 'err');
             setStatus(false);
         });
-        client.on('close', function() {
+        client.on('close', function () {
             setStatus(false);
-            addLog('Deconnecte du broker', '#f59e0b');
+            addLog('Déconnecté du broker', 'warn');
         });
-        window.addEventListener('beforeunload', function() { if (client) client.end(); });
+        window.addEventListener('beforeunload', function () { if (client) client.end(); });
     </script>
 </body>
 </html>

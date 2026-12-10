@@ -24,7 +24,7 @@ services:
       - ./mosquitto/certs/nodered.key:/data/nodered.key:ro
     networks:
       - ot-network
-    # Expose Node-RED UI on port 1880 (optional, but needed for the intern to modify flows)
+    # Expose Node-RED UI on port 1880 (optional, but needed to modify flows)
     ports:
       - "1880:1880"
 

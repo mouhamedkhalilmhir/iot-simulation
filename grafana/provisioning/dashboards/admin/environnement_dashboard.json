@@ -47,7 +47,7 @@
                 }
             }
         ],
-        "cursorSync": "Off",
+        "cursorSync": "Crosshair",
         "editable": true,
         "elements": {
             "panel-9": {
@@ -80,10 +80,10 @@
                             "transformations": []
                         }
                     },
-                    "description": "",
+                    "description": "Capteur DHT11 (ESP32)",
                     "id": 9,
                     "links": [],
-                    "title": "temperature-usine",
+                    "title": "Température atelier",
                     "vizConfig": {
                         "group": "gauge",
                         "kind": "VizConfig",
@@ -91,39 +91,43 @@
                             "fieldConfig": {
                                 "defaults": {
                                     "color": {
-                                        "mode": "continuous-GrYlRd"
+                                        "mode": "thresholds"
                                     },
                                     "thresholds": {
                                         "mode": "absolute",
                                         "steps": [
                                             {
-                                                "color": "dark-red",
+                                                "color": "#8A8F96",
                                                 "value": 0
                                             },
                                             {
-                                                "color": "#EAB839",
-                                                "value": 20
+                                                "color": "#4CAF6A",
+                                                "value": 15
                                             },
                                             {
-                                                "color": "dark-green",
+                                                "color": "#E0A030",
                                                 "value": 30
                                             },
                                             {
-                                                "color": "dark-red",
-                                                "value": 40
+                                                "color": "#E05A4E",
+                                                "value": 38
                                             }
                                         ]
-                                    }
+                                    },
+                                    "unit": "celsius",
+                                    "min": 0,
+                                    "max": 50,
+                                    "decimals": 1
                                 },
                                 "overrides": []
                             },
                             "options": {
                                 "barShape": "flat",
-                                "barWidthFactor": 0.54,
+                                "barWidthFactor": 0.4,
                                 "effects": {
                                     "barGlow": false,
                                     "centerGlow": false,
-                                    "gradient": true
+                                    "gradient": false
                                 },
                                 "endpointMarker": "point",
                                 "minVizHeight": 75,
@@ -142,7 +146,7 @@
                                 "showThresholdLabels": false,
                                 "showThresholdMarkers": true,
                                 "sizing": "auto",
-                                "sparkline": true,
+                                "sparkline": false,
                                 "textMode": "auto"
                             }
                         },
@@ -180,10 +184,10 @@
                             "transformations": []
                         }
                     },
-                    "description": "",
+                    "description": "Capteur DHT11 (ESP32)",
                     "id": 10,
                     "links": [],
-                    "title": "humidite usine",
+                    "title": "Humidité atelier",
                     "vizConfig": {
                         "group": "gauge",
                         "kind": "VizConfig",
@@ -197,33 +201,37 @@
                                         "mode": "absolute",
                                         "steps": [
                                             {
-                                                "color": "dark-red",
+                                                "color": "#E0A030",
                                                 "value": 0
                                             },
                                             {
-                                                "color": "#EAB839",
-                                                "value": 50
+                                                "color": "#4CAF6A",
+                                                "value": 30
                                             },
                                             {
-                                                "color": "dark-green",
-                                                "value": 60
+                                                "color": "#E0A030",
+                                                "value": 65
                                             },
                                             {
-                                                "color": "dark-red",
+                                                "color": "#E05A4E",
                                                 "value": 80
                                             }
                                         ]
-                                    }
+                                    },
+                                    "unit": "humidity",
+                                    "min": 0,
+                                    "max": 100,
+                                    "decimals": 1
                                 },
                                 "overrides": []
                             },
                             "options": {
                                 "barShape": "flat",
-                                "barWidthFactor": 0.5,
+                                "barWidthFactor": 0.4,
                                 "effects": {
                                     "barGlow": false,
                                     "centerGlow": false,
-                                    "gradient": true
+                                    "gradient": false
                                 },
                                 "endpointMarker": "point",
                                 "minVizHeight": 75,
@@ -242,7 +250,7 @@
                                 "showThresholdLabels": false,
                                 "showThresholdMarkers": true,
                                 "sizing": "auto",
-                                "sparkline": true,
+                                "sparkline": false,
                                 "textMode": "auto"
                             }
                         },
@@ -280,10 +288,10 @@
                             "transformations": []
                         }
                     },
-                    "description": "",
+                    "description": "Moyenne par intervalle · seuil d'alerte 80 °C",
                     "id": 5,
                     "links": [],
-                    "title": "TempÃ©rature Machine",
+                    "title": "Température machine",
                     "vizConfig": {
                         "group": "timeseries",
                         "kind": "VizConfig",
@@ -291,51 +299,52 @@
                             "fieldConfig": {
                                 "defaults": {
                                     "color": {
-                                        "mode": "palette-classic"
+                                        "mode": "fixed",
+                                        "fixedColor": "#C97B5A"
                                     },
                                     "custom": {
                                         "axisBorderShow": false,
                                         "axisCenteredZero": false,
                                         "axisColorMode": "text",
-                                        "axisLabel": "Â°C",
+                                        "axisLabel": "",
                                         "axisPlacement": "auto",
                                         "barAlignment": 0,
                                         "barWidthFactor": 0.6,
                                         "drawStyle": "line",
-                                        "fillOpacity": 25,
-                                        "gradientMode": "none",
+                                        "fillOpacity": 10,
+                                        "gradientMode": "opacity",
                                         "hideFrom": {
                                             "legend": false,
                                             "tooltip": false,
                                             "viz": false
                                         },
                                         "insertNulls": false,
-                                        "lineInterpolation": "linear",
-                                        "lineWidth": 1,
-                                        "pointSize": 5,
+                                        "lineInterpolation": "smooth",
+                                        "lineWidth": 2,
+                                        "pointSize": 4,
                                         "scaleDistribution": {
                                             "type": "linear"
                                         },
-                                        "showPoints": "auto",
+                                        "showPoints": "never",
                                         "showValues": false,
-                                        "spanNulls": false,
+                                        "spanNulls": 60000,
                                         "stacking": {
                                             "group": "A",
                                             "mode": "none"
                                         },
                                         "thresholdsStyle": {
-                                            "mode": "off"
+                                            "mode": "dashed"
                                         }
                                     },
                                     "thresholds": {
                                         "mode": "absolute",
                                         "steps": [
                                             {
-                                                "color": "green",
+                                                "color": "transparent",
                                                 "value": 0
                                             },
                                             {
-                                                "color": "red",
+                                                "color": "#E05A4E",
                                                 "value": 80
                                             }
                                         ]
@@ -363,9 +372,489 @@
                                 },
                                 "tooltip": {
                                     "hideZeros": false,
-                                    "mode": "single",
-                                    "sort": "none"
+                                    "mode": "multi",
+                                    "sort": "desc"
                                 }
+                            }
+                        },
+                        "version": "13.1.0"
+                    }
+                }
+            },
+            "panel-20": {
+                "kind": "Panel",
+                "spec": {
+                    "data": {
+                        "kind": "QueryGroup",
+                        "spec": {
+                            "queries": [
+                                {
+                                    "kind": "PanelQuery",
+                                    "spec": {
+                                        "hidden": false,
+                                        "query": {
+                                            "datasource": {
+                                                "name": "InfluxDB_Simulation"
+                                            },
+                                            "group": "influxdb",
+                                            "kind": "DataQuery",
+                                            "spec": {
+                                                "query": "from(bucket: \"production_data\")\r\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\r\n  |> filter(fn: (r) => r[\"_measurement\"] == \"energie\")\r\n  |> filter(fn: (r) => r[\"_field\"] == \"current_mA\" or r[\"_field\"] == \"current_peak_mA\")\r\n  |> keep(columns: [\"_time\", \"_value\", \"_field\"])\r\n"
+                                            },
+                                            "version": "v0"
+                                        },
+                                        "refId": "A"
+                                    }
+                                }
+                            ],
+                            "queryOptions": {},
+                            "transformations": []
+                        }
+                    },
+                    "description": "INA219 · moyenne et pic sur 2 s",
+                    "id": 20,
+                    "links": [],
+                    "title": "Courant vanne ligne 1",
+                    "vizConfig": {
+                        "group": "timeseries",
+                        "kind": "VizConfig",
+                        "spec": {
+                            "fieldConfig": {
+                                "defaults": {
+                                    "color": {
+                                        "mode": "palette-classic"
+                                    },
+                                    "custom": {
+                                        "axisBorderShow": false,
+                                        "axisCenteredZero": false,
+                                        "axisColorMode": "text",
+                                        "axisLabel": "",
+                                        "axisPlacement": "auto",
+                                        "barAlignment": 0,
+                                        "barWidthFactor": 0.6,
+                                        "drawStyle": "line",
+                                        "fillOpacity": 10,
+                                        "gradientMode": "opacity",
+                                        "hideFrom": {
+                                            "legend": false,
+                                            "tooltip": false,
+                                            "viz": false
+                                        },
+                                        "insertNulls": false,
+                                        "lineInterpolation": "smooth",
+                                        "lineWidth": 2,
+                                        "pointSize": 4,
+                                        "scaleDistribution": {
+                                            "type": "linear"
+                                        },
+                                        "showPoints": "never",
+                                        "showValues": false,
+                                        "spanNulls": 60000,
+                                        "stacking": {
+                                            "group": "A",
+                                            "mode": "none"
+                                        },
+                                        "thresholdsStyle": {
+                                            "mode": "off"
+                                        }
+                                    },
+                                    "thresholds": {
+                                        "mode": "absolute",
+                                        "steps": [
+                                            {
+                                                "color": "#4CAF6A",
+                                                "value": 0
+                                            }
+                                        ]
+                                    },
+                                    "unit": "mA",
+                                    "displayName": "${__field.labels._field}"
+                                },
+                                "overrides": [
+                                    {
+                                        "matcher": {
+                                            "id": "byName",
+                                            "options": "current_mA"
+                                        },
+                                        "properties": [
+                                            {
+                                                "id": "color",
+                                                "value": {
+                                                    "mode": "fixed",
+                                                    "fixedColor": "#D4A24C"
+                                                }
+                                            },
+                                            {
+                                                "id": "displayName",
+                                                "value": "Courant moyen"
+                                            }
+                                        ]
+                                    },
+                                    {
+                                        "matcher": {
+                                            "id": "byName",
+                                            "options": "current_peak_mA"
+                                        },
+                                        "properties": [
+                                            {
+                                                "id": "color",
+                                                "value": {
+                                                    "mode": "fixed",
+                                                    "fixedColor": "#C97B5A"
+                                                }
+                                            },
+                                            {
+                                                "id": "displayName",
+                                                "value": "Pic de courant"
+                                            },
+                                            {
+                                                "id": "custom.lineStyle",
+                                                "value": {
+                                                    "fill": "dash",
+                                                    "dash": [
+                                                        6,
+                                                        4
+                                                    ]
+                                                }
+                                            },
+                                            {
+                                                "id": "custom.lineWidth",
+                                                "value": 1
+                                            },
+                                            {
+                                                "id": "custom.fillOpacity",
+                                                "value": 0
+                                            }
+                                        ]
+                                    }
+                                ]
+                            },
+                            "options": {
+                                "annotations": {
+                                    "clustering": -1,
+                                    "multiLane": false
+                                },
+                                "legend": {
+                                    "calcs": [
+                                        "last",
+                                        "mean",
+                                        "max"
+                                    ],
+                                    "displayMode": "table",
+                                    "enableFacetedFilter": false,
+                                    "overflow": "ellipsis",
+                                    "placement": "bottom",
+                                    "showLegend": true
+                                },
+                                "tooltip": {
+                                    "hideZeros": false,
+                                    "mode": "multi",
+                                    "sort": "desc"
+                                }
+                            }
+                        },
+                        "version": "13.1.0"
+                    }
+                }
+            },
+            "panel-21": {
+                "kind": "Panel",
+                "spec": {
+                    "data": {
+                        "kind": "QueryGroup",
+                        "spec": {
+                            "queries": [
+                                {
+                                    "kind": "PanelQuery",
+                                    "spec": {
+                                        "hidden": false,
+                                        "query": {
+                                            "datasource": {
+                                                "name": "InfluxDB_Simulation"
+                                            },
+                                            "group": "influxdb",
+                                            "kind": "DataQuery",
+                                            "spec": {
+                                                "query": "from(bucket: \"production_data\")\r\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\r\n  |> filter(fn: (r) => r[\"_measurement\"] == \"energie\")\r\n  |> filter(fn: (r) => r[\"_field\"] == \"power_mW\")\r\n  |> keep(columns: [\"_time\", \"_value\", \"_field\"])\r\n"
+                                            },
+                                            "version": "v0"
+                                        },
+                                        "refId": "A"
+                                    }
+                                }
+                            ],
+                            "queryOptions": {},
+                            "transformations": []
+                        }
+                    },
+                    "description": "INA219 · moyenne sur 2 s",
+                    "id": 21,
+                    "links": [],
+                    "title": "Puissance vanne ligne 1",
+                    "vizConfig": {
+                        "group": "timeseries",
+                        "kind": "VizConfig",
+                        "spec": {
+                            "fieldConfig": {
+                                "defaults": {
+                                    "color": {
+                                        "mode": "palette-classic"
+                                    },
+                                    "custom": {
+                                        "axisBorderShow": false,
+                                        "axisCenteredZero": false,
+                                        "axisColorMode": "text",
+                                        "axisLabel": "",
+                                        "axisPlacement": "auto",
+                                        "barAlignment": 0,
+                                        "barWidthFactor": 0.6,
+                                        "drawStyle": "line",
+                                        "fillOpacity": 10,
+                                        "gradientMode": "opacity",
+                                        "hideFrom": {
+                                            "legend": false,
+                                            "tooltip": false,
+                                            "viz": false
+                                        },
+                                        "insertNulls": false,
+                                        "lineInterpolation": "smooth",
+                                        "lineWidth": 2,
+                                        "pointSize": 4,
+                                        "scaleDistribution": {
+                                            "type": "linear"
+                                        },
+                                        "showPoints": "never",
+                                        "showValues": false,
+                                        "spanNulls": 60000,
+                                        "stacking": {
+                                            "group": "A",
+                                            "mode": "none"
+                                        },
+                                        "thresholdsStyle": {
+                                            "mode": "off"
+                                        }
+                                    },
+                                    "thresholds": {
+                                        "mode": "absolute",
+                                        "steps": [
+                                            {
+                                                "color": "#4CAF6A",
+                                                "value": 0
+                                            }
+                                        ]
+                                    },
+                                    "unit": "mwatt",
+                                    "displayName": "${__field.labels._field}"
+                                },
+                                "overrides": [
+                                    {
+                                        "matcher": {
+                                            "id": "byName",
+                                            "options": "power_mW"
+                                        },
+                                        "properties": [
+                                            {
+                                                "id": "color",
+                                                "value": {
+                                                    "mode": "fixed",
+                                                    "fixedColor": "#8FB98B"
+                                                }
+                                            },
+                                            {
+                                                "id": "displayName",
+                                                "value": "Puissance"
+                                            }
+                                        ]
+                                    }
+                                ]
+                            },
+                            "options": {
+                                "annotations": {
+                                    "clustering": -1,
+                                    "multiLane": false
+                                },
+                                "legend": {
+                                    "calcs": [
+                                        "last",
+                                        "mean",
+                                        "max"
+                                    ],
+                                    "displayMode": "table",
+                                    "enableFacetedFilter": false,
+                                    "overflow": "ellipsis",
+                                    "placement": "bottom",
+                                    "showLegend": true
+                                },
+                                "tooltip": {
+                                    "hideZeros": false,
+                                    "mode": "multi",
+                                    "sort": "desc"
+                                }
+                            }
+                        },
+                        "version": "13.1.0"
+                    }
+                }
+            },
+            "panel-22": {
+                "kind": "Panel",
+                "spec": {
+                    "data": {
+                        "kind": "QueryGroup",
+                        "spec": {
+                            "queries": [
+                                {
+                                    "kind": "PanelQuery",
+                                    "spec": {
+                                        "hidden": false,
+                                        "query": {
+                                            "datasource": {
+                                                "name": "InfluxDB_Simulation"
+                                            },
+                                            "group": "influxdb",
+                                            "kind": "DataQuery",
+                                            "spec": {
+                                                "query": "from(bucket: \"production_data\")\r\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\r\n  |> filter(fn: (r) => r[\"_measurement\"] == \"energie\")\r\n  |> filter(fn: (r) => r[\"_field\"] == \"voltage\")\r\n  |> keep(columns: [\"_time\", \"_value\"])\r\n"
+                                            },
+                                            "version": "v0"
+                                        },
+                                        "refId": "A"
+                                    }
+                                }
+                            ],
+                            "queryOptions": {},
+                            "transformations": []
+                        }
+                    },
+                    "description": "INA219 · tension aux bornes du servo (VIN-)",
+                    "id": 22,
+                    "links": [],
+                    "title": "Tension servo",
+                    "vizConfig": {
+                        "group": "stat",
+                        "kind": "VizConfig",
+                        "spec": {
+                            "fieldConfig": {
+                                "defaults": {
+                                    "color": {
+                                        "mode": "thresholds"
+                                    },
+                                    "decimals": 2,
+                                    "thresholds": {
+                                        "mode": "absolute",
+                                        "steps": [
+                                            {
+                                                "color": "#E05A4E",
+                                                "value": 0
+                                            },
+                                            {
+                                                "color": "#4CAF6A",
+                                                "value": 4.5
+                                            },
+                                            {
+                                                "color": "#E05A4E",
+                                                "value": 5.5
+                                            }
+                                        ]
+                                    },
+                                    "unit": "volt"
+                                },
+                                "overrides": []
+                            },
+                            "options": {
+                                "colorMode": "value",
+                                "graphMode": "area",
+                                "justifyMode": "auto",
+                                "orientation": "auto",
+                                "reduceOptions": {
+                                    "calcs": [
+                                        "lastNotNull"
+                                    ],
+                                    "fields": "",
+                                    "values": false
+                                },
+                                "showPercentChange": false,
+                                "textMode": "value",
+                                "wideLayout": true
+                            }
+                        },
+                        "version": "13.1.0"
+                    }
+                }
+            },
+            "panel-23": {
+                "kind": "Panel",
+                "spec": {
+                    "data": {
+                        "kind": "QueryGroup",
+                        "spec": {
+                            "queries": [
+                                {
+                                    "kind": "PanelQuery",
+                                    "spec": {
+                                        "hidden": false,
+                                        "query": {
+                                            "datasource": {
+                                                "name": "InfluxDB_Simulation"
+                                            },
+                                            "group": "influxdb",
+                                            "kind": "DataQuery",
+                                            "spec": {
+                                                "query": "from(bucket: \"production_data\")\r\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\r\n  |> filter(fn: (r) => r[\"_measurement\"] == \"servo\")\r\n  |> filter(fn: (r) => r[\"_field\"] == \"angle\")\r\n  |> keep(columns: [\"_time\", \"_value\"])\r\n"
+                                            },
+                                            "version": "v0"
+                                        },
+                                        "refId": "A"
+                                    }
+                                }
+                            ],
+                            "queryOptions": {},
+                            "transformations": []
+                        }
+                    },
+                    "description": "Angle appliqué par l'ESP32 (0° fermée, 90° ouverte)",
+                    "id": 23,
+                    "links": [],
+                    "title": "Position vanne ligne 1",
+                    "vizConfig": {
+                        "group": "stat",
+                        "kind": "VizConfig",
+                        "spec": {
+                            "fieldConfig": {
+                                "defaults": {
+                                    "color": {
+                                        "mode": "fixed",
+                                        "fixedColor": "#D4A24C"
+                                    },
+                                    "decimals": 0,
+                                    "thresholds": {
+                                        "mode": "absolute",
+                                        "steps": [
+                                            {
+                                                "color": "#D4A24C",
+                                                "value": 0
+                                            }
+                                        ]
+                                    },
+                                    "unit": "degree"
+                                },
+                                "overrides": []
+                            },
+                            "options": {
+                                "colorMode": "value",
+                                "graphMode": "none",
+                                "justifyMode": "auto",
+                                "orientation": "auto",
+                                "reduceOptions": {
+                                    "calcs": [
+                                        "lastNotNull"
+                                    ],
+                                    "fields": "",
+                                    "values": false
+                                },
+                                "showPercentChange": false,
+                                "textMode": "value",
+                                "wideLayout": true
                             }
                         },
                         "version": "13.1.0"
@@ -384,10 +873,10 @@
                                 "kind": "ElementReference",
                                 "name": "panel-9"
                             },
-                            "height": 8,
-                            "width": 8,
+                            "height": 6,
+                            "width": 6,
                             "x": 0,
-                            "y": 42
+                            "y": 0
                         }
                     },
                     {
@@ -397,10 +886,36 @@
                                 "kind": "ElementReference",
                                 "name": "panel-10"
                             },
-                            "height": 8,
-                            "width": 8,
-                            "x": 8,
-                            "y": 42
+                            "height": 6,
+                            "width": 6,
+                            "x": 6,
+                            "y": 0
+                        }
+                    },
+                    {
+                        "kind": "GridLayoutItem",
+                        "spec": {
+                            "element": {
+                                "kind": "ElementReference",
+                                "name": "panel-22"
+                            },
+                            "height": 6,
+                            "width": 6,
+                            "x": 12,
+                            "y": 0
+                        }
+                    },
+                    {
+                        "kind": "GridLayoutItem",
+                        "spec": {
+                            "element": {
+                                "kind": "ElementReference",
+                                "name": "panel-23"
+                            },
+                            "height": 6,
+                            "width": 6,
+                            "x": 18,
+                            "y": 0
                         }
                     },
                     {
@@ -411,9 +926,35 @@
                                 "name": "panel-5"
                             },
                             "height": 8,
-                            "width": 8,
-                            "x": 16,
-                            "y": 42
+                            "width": 24,
+                            "x": 0,
+                            "y": 6
+                        }
+                    },
+                    {
+                        "kind": "GridLayoutItem",
+                        "spec": {
+                            "element": {
+                                "kind": "ElementReference",
+                                "name": "panel-20"
+                            },
+                            "height": 8,
+                            "width": 12,
+                            "x": 0,
+                            "y": 14
+                        }
+                    },
+                    {
+                        "kind": "GridLayoutItem",
+                        "spec": {
+                            "element": {
+                                "kind": "ElementReference",
+                                "name": "panel-21"
+                            },
+                            "height": 8,
+                            "width": 12,
+                            "x": 12,
+                            "y": 14
                         }
                     }
                 ]

@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Démo sécurité IIoT — 4 piliers</title>
+<style>
+:root{
+  --bg:#0f1211; --panel:#181d1b; --panel2:#202624; --line:#313a36; --txt:#ece9e0; --mut:#9aa39d;
+  --ot:#c9794a; --it:#5fb49c; --ok:#8fbf6a; --ko:#d0574a; --acc:#d4a84b;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.45 "Segoe UI",Calibri,Arial,sans-serif;min-height:100vh}
+header{display:flex;align-items:center;gap:18px;padding:14px 28px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+header h1{font-size:19px;margin:0;font-weight:700}
+header h1 small{color:var(--mut);font-weight:400;margin-left:10px}
+nav{display:flex;gap:8px;margin-left:auto;flex-wrap:wrap}
+nav button{background:var(--panel);color:var(--mut);border:1px solid var(--line);border-radius:10px;padding:9px 14px;font:inherit;cursor:pointer;transition:.15s}
+nav button b{color:var(--txt);margin-right:6px}
+nav button:hover{border-color:var(--acc)}
+nav button.on{background:var(--acc);color:#0f1211;border-color:var(--acc)}
+nav button.on b{color:#0f1211}
+nav button.star::after{content:" ★";}
+#tour{background:var(--ok);color:#101312;border-color:var(--ok);font-weight:700}
+main{padding:20px 28px;max-width:1400px;margin:0 auto}
+section{display:none}
+section.on{display:block;animation:fade .3s}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1}}
+.title{display:flex;align-items:baseline;gap:12px;margin-bottom:4px}
+.title h2{margin:0;font-size:26px}
+.title span{color:var(--mut)}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:18px;margin-top:14px}
+@media(max-width:1000px){.grid{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
+.card h3{margin:0 0 10px;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--mut)}
+svg{width:100%;height:auto;display:block}
+svg text{font-family:"Segoe UI",Calibri,Arial,sans-serif;fill:var(--txt)}
+.nbox{fill:var(--panel2);stroke:var(--line);stroke-width:1.5;transition:.25s}
+.nbox.ot{stroke:var(--ot)} .nbox.it{stroke:var(--it)} .nbox.ok{stroke:var(--ok);fill:#18261a} .nbox.ko{stroke:var(--ko);fill:#2c1714} .nbox.hot{stroke:var(--acc);fill:#2a2415}
+.sub{fill:var(--mut)!important;font-size:12px}
+.lbl{font-size:13px;font-weight:600}
+.zone{fill:none;stroke-width:1.5;stroke-dasharray:6 6;rx:16}
+.wire{stroke:var(--line);stroke-width:2;fill:none}
+.tag{font-size:11px;fill:var(--mut)}
+label{display:block;font-size:12px;color:var(--mut);margin:10px 0 4px;text-transform:uppercase;letter-spacing:.06em}
+select,input[type=text]{width:100%;background:var(--bg);color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:inherit}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button,.btn{background:var(--panel2);color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:8px 12px;font:inherit;cursor:pointer}
+.seg button.on{background:var(--acc);color:#0f1211;border-color:var(--acc);font-weight:600}
+.btn.go{background:var(--it);color:#101312;border-color:var(--it);font-weight:700;width:100%;margin-top:14px;padding:11px}
+.btn:hover{filter:brightness(1.12)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chips button{font-size:12px;background:transparent;color:var(--mut);border:1px dashed var(--line);border-radius:20px;padding:4px 10px;cursor:pointer}
+.chips button:hover{color:var(--txt);border-color:var(--acc)}
+.chk{display:flex;gap:8px;align-items:center;margin-top:10px;color:var(--txt);font-size:14px}
+.verdict{margin-top:12px;padding:12px 14px;border-radius:10px;font-weight:600;border:1px solid var(--line);background:var(--panel2);min-height:46px}
+.verdict.ok{border-color:var(--ok);color:var(--ok);background:#18261a}
+.verdict.ko{border-color:var(--ko);color:var(--ko);background:#2c1714}
+.term{background:#0a0d0c;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font:12.5px/1.5 Consolas,"Courier New",monospace;height:190px;overflow:auto;margin-top:12px;color:#c5c9bf}
+.term .ok{color:var(--ok)} .term .ko{color:var(--ko)} .term .in{color:var(--it)} .term .dim{color:#6c766f}
+.narr{margin-top:14px;padding:12px 16px;border-left:3px solid var(--acc);background:var(--panel);border-radius:0 10px 10px 0;color:var(--txt)}
+.narr b{color:var(--acc)}
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--panel2);border:1px solid var(--acc);padding:12px 20px;border-radius:12px;display:none;max-width:80vw;font-size:16px;z-index:9}
+.pkt{filter:drop-shadow(0 0 6px currentColor)}
+.pulse{animation:pulse 1s infinite}
+@keyframes pulse{50%{opacity:.45}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Sécurisation d'un environnement IIoT <small>démo interactive — cliquez, testez, cassez</small></h1>
+  <nav id="nav"></nav>
+</header>
+<main>
+
+<!-- ============ PILIER 1 ============ -->
+<section id="p0">
+  <div class="title"><h2>1 · Segmentation OT / IT</h2><span>deux réseaux Docker, un seul pont : le broker</span></div>
+  <div class="grid">
+    <div class="card">
+      <svg viewBox="0 0 900 340">
+        <rect class="zone" x="12" y="14" width="300" height="312" stroke="#c9794a"/>
+        <rect class="zone" x="588" y="14" width="300" height="312" stroke="#5fb49c"/>
+        <text x="30" y="40" class="tag" style="fill:#c9794a">ZONE OT · réseau ot-network</text>
+        <text x="606" y="40" class="tag" style="fill:#5fb49c">ZONE IT · réseau it-network</text>
+        <g id="s1-wires"></g>
+        <g id="s1-nodes"></g>
+        <g id="s1-pk"></g>
+      </svg>
+    </div>
+    <div class="card">
+      <h3>Scénarios</h3>
+      <div class="seg" style="flex-direction:column">
+        <button class="btn" id="s1-flow">▶ Envoyer des mesures (OT → IT)</button>
+        <button class="btn" id="s1-direct">✖ Node-RED tente d'atteindre InfluxDB</button>
+        <button class="btn" id="s1-read">✖ Node-RED tente de lire usine/#</button>
+      </div>
+      <div class="verdict" id="s1-v">Choisissez un scénario.</div>
+      <div class="term" id="s1-t"></div>
+    </div>
+  </div>
+  <div class="narr"><b>À retenir :</b> Node-RED n'est que sur <i>ot-network</i>, InfluxDB et Grafana que sur <i>it-network</i>. Mosquitto est le <b>seul conteneur sur les deux</b> : toute donnée passe par lui, filtrée par l'ACL (Node-RED a le droit d'écrire <code>usine/ligne*/#</code>, jamais de lire).</div>
+</section>
+
+<!-- ============ PILIER 2 ============ -->
+<section id="p1">
+  <div class="title"><h2>2 · Authentification &amp; ACL</h2><span>qui es-tu ? qu'as-tu le droit de faire ?</span></div>
+  <div class="grid">
+    <div class="card">
+      <svg viewBox="0 0 900 300">
+        <g id="s2-nodes"></g><g id="s2-pk"></g>
+      </svg>
+      <div class="chips" id="s2-pre"></div>
+    </div>
+    <div class="card">
+      <h3>Construire une connexion</h3>
+      <label>Port du broker</label>
+      <select id="s2-port">
+        <option value="1884">1884 · zone OT (anonyme)</option>
+        <option value="1883">1883 · MQTT + mot de passe</option>
+        <option value="8883">8883 · MQTT/TLS + certificat client</option>
+        <option value="9001">9001 · WebSocket TLS + mot de passe</option>
+      </select>
+      <label>Identifiant</label>
+      <select id="s2-user">
+        <option value="">(aucun — anonyme)</option>
+        <option>nodered</option><option>telegraf</option><option>esp32</option><option>intrus</option>
+      </select>
+      <div class="chk"><input type="checkbox" id="s2-pw" checked><span>Mot de passe correct</span></div>
+      <div class="chk" id="s2-certrow" style="display:none"><input type="checkbox" id="s2-cert" checked><span>Certificat client présenté</span></div>
+      <label>Action</label>
+      <div class="seg" id="s2-act"><button data-v="write" class="on">Publier</button><button data-v="read">S'abonner</button></div>
+      <label>Topic</label>
+      <input type="text" id="s2-topic" value="usine/ligne1/commande">
+      <button class="btn go" id="s2-go">Tenter la connexion</button>
+      <div class="verdict" id="s2-v">—</div>
+    </div>
+  </div>
+  <div class="term" id="s2-t" style="height:130px"></div>
+  <div class="narr"><b>À retenir :</b> deux portes successives. <b>1) Authentification</b> (port, utilisateur, mot de passe, certificat) puis <b>2) autorisation</b> (ACL : <i>deny by default</i>). Seul <code>telegraf</code> peut écrire <code>usine/ligne1/commande</code> : un capteur compromis ne peut pas piloter le servo.</div>
+</section>
+
+<!-- ============ PILIER 3 ============ -->
+<section id="p2">
+  <div class="title"><h2>3 · mTLS</h2><span>le serveur prouve son identité… et le client aussi</span></div>
+  <div class="grid">
+    <div class="card">
+      <svg viewBox="0 0 900 430" id="s3-svg"></svg>
+    </div>
+    <div class="card">
+      <h3>Certificat du client</h3>
+      <div class="seg" id="s3-cert" style="flex-direction:column">
+        <button data-v="none" class="btn on">Aucun certificat</button>
+        <button data-v="valid" class="btn">Certificat valide (signé par notre CA)</button>
+        <button data-v="forged" class="btn">Certificat d'une CA inconnue</button>
+      </div>
+      <button class="btn go" id="s3-go">▶ Lancer le handshake sur :8883</button>
+      <div class="verdict" id="s3-v">—</div>
+      <div class="term" id="s3-t"></div>
+    </div>
+  </div>
+  <div class="narr"><b>À retenir :</b> avec <code>require_certificate true</code>, le broker envoie un <i>CertificateRequest</i>. Pas de certificat signé par <b>notre</b> CA, pas de connexion — avant même d'échanger un seul octet MQTT, donc avant toute attaque par mot de passe.</div>
+</section>
+
+<!-- ============ PILIER 4 ============ -->
+<section id="p3">
+  <div class="title"><h2>4 · Nginx, reverse proxy HTTPS</h2><span>une seule porte d'entrée vers Grafana, InfluxDB et le dashboard</span></div>
+  <div class="grid">
+    <div class="card">
+      <svg viewBox="0 0 900 380">
+        <g id="s4-nodes"></g><g id="s4-pk"></g>
+      </svg>
+    </div>
+    <div class="card">
+      <h3>Entrée visée</h3>
+      <div class="seg" id="s4-ent" style="flex-direction:column">
+        <button data-v="3443" class="btn on">:3443 → Grafana</button>
+        <button data-v="8443" class="btn">:8443 → InfluxDB</button>
+        <button data-v="3444" class="btn">:3444 → Dashboard web</button>
+        <button data-v="3000" class="btn">:3000 → Grafana en direct</button>
+      </div>
+      <label>Navigateur</label>
+      <div class="seg" id="s4-cert">
+        <button data-v="none" class="on">Sans certificat</button><button data-v="valid">Certificat client</button>
+      </div>
+      <button class="btn go" id="s4-go">▶ Envoyer la requête HTTPS</button>
+      <div class="verdict" id="s4-v">—</div>
+      <div class="term" id="s4-t" style="height:140px"></div>
+    </div>
+  </div>
+  <div class="narr"><b>À retenir :</b> seuls les ports Nginx sont publiés sur l'hôte ; Grafana (3000) et InfluxDB (8086) n'ont aucun <code>ports:</code> dans le compose. Chaque entrée applique <code>ssl_verify_client on</code>, et le saut Nginx → InfluxDB est <b>re-chiffré</b> et vérifié (<code>proxy_ssl_verify on</code>).</div>
+</section>
+
+</main>
+<div id="toast"></div>
+
+<script>
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const NS='http://www.w3.org/2000/svg';
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const C={ot:'#c9794a',it:'#5fb49c',ok:'#8fbf6a',ko:'#d0574a',acc:'#d4a84b'};
+function el(tag,attrs,parent,text){const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(text!=null)e.textContent=text;parent&&parent.appendChild(e);return e}
+function mkNode(g,id,x,y,w,h,title,sub,cls){
+  const grp=el('g',{id},g);
+  el('rect',{class:'nbox '+(cls||''),x,y,width:w,height:h,rx:12},grp);
+  el('text',{x:x+w/2,y:y+h/2-(sub?2:-5),'text-anchor':'middle',class:'lbl'},grp,title);
+  if(sub)el('text',{x:x+w/2,y:y+h/2+16,'text-anchor':'middle',class:'sub'},grp,sub);
+  return {id,x,y,w,h,cx:x+w/2,cy:y+h/2,grp,rect:grp.firstChild};
+}
+function setCls(n,cls){n.rect.setAttribute('class','nbox '+cls)}
+function wire(g,a,b){el('line',{class:'wire',x1:a.cx,y1:a.cy,x2:b.cx,y2:b.cy},g)}
+// moves a dot along points; returns promise
+function fly(layer,pts,color,label,dur=900){
+  return new Promise(res=>{
+    const g=el('g',{class:'pkt',style:'color:'+color},layer);
+    el('circle',{r:9,fill:color},g);
+    if(label)el('text',{y:-14,'text-anchor':'middle',style:'font-size:11px;fill:'+color},g,label);
+    const seg=[];let tot=0;
+    for(let i=1;i<pts.length;i++){const d=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);seg.push(d);tot+=d}
+    const t0=performance.now();
+    (function step(t){
+      let p=Math.min(1,(t-t0)/dur),d=p*tot,i=0;
+      while(i<seg.length-1&&d>seg[i]){d-=seg[i];i++}
+      const f=seg[i]?d/seg[i]:1,a=pts[i],b=pts[i+1];
+      g.setAttribute('transform',`translate(${a[0]+(b[0]-a[0])*f},${a[1]+(b[1]-a[1])*f})`);
+      if(p<1)requestAnimationFrame(step);else{g.remove();res()}
+    })(t0);
+  });
+}
+const P=n=>[n.cx,n.cy];
+function mark(layer,x,y,ok){
+  const g=el('g',{transform:`translate(${x},${y})`},layer);
+  el('circle',{r:16,fill:ok?C.ok:C.ko},g);
+  el('text',{'text-anchor':'middle',y:6,style:'font-size:20px;font-weight:700;fill:#101312'},g,ok?'✓':'✕');
+  setTimeout(()=>g.remove(),1600);
+}
+function Term(id){const t=$(id);return{clear(){t.innerHTML=''},add(msg,cls=''){const d=document.createElement('div');if(cls)d.className=cls;d.textContent=msg;t.appendChild(d);t.scrollTop=t.scrollHeight}}}
+function verdict(id,ok,msg){const v=$(id);v.className='verdict '+(ok==null?'':ok?'ok':'ko');v.textContent=msg}
+function seg(id,cb){const box=$(id);box.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;box.querySelectorAll('button').forEach(x=>x.classList.remove('on'));b.classList.add('on');cb&&cb(b.dataset.v)});return()=>box.querySelector('.on').dataset.v}
+
+/* ================= PILIER 1 ================= */
+const S1={};
+(function(){
+  const g=$('#s1-nodes'),w=$('#s1-wires');
+  S1.esp=mkNode(g,'esp',34,70,160,64,'ESP32 / capteurs','MQTT :1884','ot');
+  S1.nr=mkNode(g,'nr',34,220,160,64,'Node-RED','automate simulé','ot');
+  S1.mq=mkNode(g,'mq',370,130,160,80,'Mosquitto','le seul pont OT↔IT','hot');
+  S1.tg=mkNode(g,'tg',620,60,160,64,'Telegraf','agent de collecte','it');
+  S1.db=mkNode(g,'db',620,160,160,64,'InfluxDB','base temporelle','it');
+  S1.gf=mkNode(g,'gf',620,260,160,64,'Grafana','dashboards','it');
+  wire(w,S1.esp,S1.mq);wire(w,S1.nr,S1.mq);wire(w,S1.mq,S1.tg);wire(w,S1.tg,S1.db);wire(w,S1.db,S1.gf);
+  const t=Term('#s1-t');S1.t=t;
+  const L=$('#s1-pk');
+  let busy=false;
+  async function lock(fn){if(busy)return;busy=true;try{await fn()}finally{busy=false}}
+  $('#s1-flow').onclick=()=>lock(async()=>{
+    t.clear();verdict('#s1-v',null,'Données en transit…');
+    t.add('nodered  → PUBLISH usine/ligne1/temperature','in');
+    await Promise.all([fly(L,[P(S1.nr),P(S1.mq)],C.ot,'usine/ligne1/#'),fly(L,[P(S1.esp),P(S1.mq)],C.ot,'usine/sensor/#')]);
+    t.add('mosquitto: ACL write OK (nodered, anonyme/sensor)','ok');setCls(S1.mq,'ok');
+    t.add('telegraf ← SUBSCRIBE usine/#','in');
+    await fly(L,[P(S1.mq),P(S1.tg)],C.it,'usine/#');
+    await fly(L,[P(S1.tg),P(S1.db)],C.it,'line protocol (HTTPS)');
+    await fly(L,[P(S1.db),P(S1.gf)],C.it,'Flux');
+    t.add('grafana: panneau mis à jour','ok');
+    verdict('#s1-v',true,'Donnée OT → IT livrée par le broker.');setTimeout(()=>setCls(S1.mq,'hot'),700);
+  });
+  $('#s1-direct').onclick=()=>lock(async()=>{
+    t.clear();verdict('#s1-v',null,'Tentative…');
+    t.add('nodered → connect influxdb-tsdb:8086','in');
+    const a=P(S1.nr),b=[470,250],m=[470,250];
+    await fly(L,[a,[330,270]],C.ko,'?');
+    mark(L,330,270,false);setCls(S1.nr,'ko');
+    t.add('ERREUR : no route to host / name not resolved','ko');
+    t.add('InfluxDB n\'est pas sur ot-network → aucun chemin.','ko');
+    verdict('#s1-v',false,'Impossible : réseaux Docker distincts.');setTimeout(()=>setCls(S1.nr,'ot'),1500);
+  });
+  $('#s1-read').onclick=()=>lock(async()=>{
+    t.clear();verdict('#s1-v',null,'Tentative…');
+    t.add('nodered → SUBSCRIBE usine/#','in');
+    await fly(L,[P(S1.nr),P(S1.mq)],C.ot,'SUBSCRIBE');
+    mark(L,S1.mq.cx,S1.mq.cy-60,false);setCls(S1.mq,'ko');
+    t.add('mosquitto: ACL user nodered = write only → SUBACK 0x80 (refusé)','ko');
+    verdict('#s1-v',false,'Refusé par l\'ACL : Node-RED écrit, ne lit pas.');setTimeout(()=>setCls(S1.mq,'hot'),1500);
+  });
+})();
+
+/* ================= PILIER 2 ================= */
+const ACL={ // reprise de mosquitto/aclfile
+  anonymous:[['write','usine/sensor/#'],['write','usine/machine/energie'],['write','usine/ligne1/servo/etat'],['read','usine/ligne1/commande']],
+  nodered:[['deny','usine/ligne1/commande'],['write','usine/ligne1/#'],['write','usine/ligne2/#'],['write','usine/ligne3/#'],['write','usine/machine/#']],
+  telegraf:[['read','usine/#'],['write','usine/ligne1/commande']],
+  esp32:[['write','usine/sensor/#']]
+};
+function covers(rule,topic){
+  const r=rule.split('/'),t=topic.split('/');
+  for(let i=0;i<r.length;i++){
+    if(r[i]==='#')return true;
+    if(i>=t.length)return false;
+    if(t[i]==='#'||(t[i]==='+'&&r[i]!=='+'))return false;
+    if(r[i]!=='+'&&r[i]!==t[i])return false;
+  }
+  return r.length===t.length;
+}
+const S2={};
+(function(){
+  const g=$('#s2-nodes'),L=$('#s2-pk');
+  S2.cl=mkNode(g,'cl',20,110,170,80,'Client','—','');
+  S2.au=mkNode(g,'au',300,110,150,80,'Porte 1','Authentification','');
+  S2.ac=mkNode(g,'ac',540,110,150,80,'Porte 2','ACL (autorisation)','');
+  S2.br=mkNode(g,'br',760,110,120,80,'Broker','topics','hot');
+  [['cl','au'],['au','ac'],['ac','br']].forEach(([a,b])=>wire(g,S2[a],S2[b]));
+  g.querySelectorAll('.wire').forEach(x=>g.prepend(x));
+  const t=Term('#s2-t');
+  const getAct=seg('#s2-act');
+  const portSel=$('#s2-port');
+  portSel.onchange=()=>{ $('#s2-certrow').style.display=portSel.value==='8883'?'flex':'none';
+    if(portSel.value==='1884'){$('#s2-user').value='';} };
+  const presets=[
+    ['✔ Dashboard web commande le servo',{port:'9001',user:'telegraf',pw:1,act:'write',topic:'usine/ligne1/commande'}],
+    ['✖ ESP32 pilote le servo',{port:'1883',user:'esp32',pw:1,act:'write',topic:'usine/ligne1/commande'}],
+    ['✖ Mauvais mot de passe',{port:'1883',user:'nodered',pw:0,act:'write',topic:'usine/ligne1/temperature'}],
+    ['✖ Anonyme sur port IT',{port:'1883',user:'',pw:1,act:'read',topic:'usine/#'}],
+    ['✔ Capteur anonyme (zone OT)',{port:'1884',user:'',pw:1,act:'write',topic:'usine/sensor/dht11'}],
+    ['✖ Anonyme pilote le servo',{port:'1884',user:'',pw:1,act:'write',topic:'usine/ligne1/commande'}],
+    ['✔ Telegraf lit tout',{port:'1883',user:'telegraf',pw:1,act:'read',topic:'usine/#'}],
+    ['✖ mTLS sans certificat',{port:'8883',user:'telegraf',pw:1,cert:0,act:'read',topic:'usine/#'}]
+  ];
+  presets.forEach(([n,p])=>{const b=document.createElement('button');b.textContent=n;b.onclick=()=>{
+    portSel.value=p.port;portSel.onchange();$('#s2-user').value=p.user;$('#s2-pw').checked=!!p.pw;$('#s2-cert').checked=p.cert!==0;
+    $$('#s2-act button').forEach(x=>x.classList.toggle('on',x.dataset.v===p.act));$('#s2-topic').value=p.topic;$('#s2-go').click()};$('#s2-pre').appendChild(b)});
+  let busy=false;
+  $('#s2-go').onclick=async()=>{
+    if(busy)return;busy=true;
+    const port=portSel.value,user=$('#s2-user').value,pw=$('#s2-pw').checked,cert=$('#s2-cert').checked,act=getAct(),topic=$('#s2-topic').value.trim()||'usine/#';
+    [S2.cl,S2.au,S2.ac].forEach(n=>setCls(n,''));setCls(S2.br,'hot');
+    S2.cl.grp.children[2].textContent=(user||'anonyme')+' :'+port;
+    t.clear();verdict('#s2-v',null,'…');
+    t.add(`${user||'anonymous'} → CONNECT :${port}`,'in');
+    await fly(L,[P(S2.cl),P(S2.au)],C.it,'CONNECT');
+    // porte 1
+    let reason=null,who=user||'anonymous';
+    const known=['nodered','telegraf','esp32'];
+    if(port==='8883'&&!cert)reason='TLS : certificate required (handshake failure) — jamais atteint MQTT';
+    else if(port==='1884'){who='anonymous';t.add('listener 1884 : allow_anonymous true (zone OT)','dim')}
+    else if(!user)reason='CONNACK 5 — not authorized (anonyme interdit sur ce port)';
+    else if(!known.includes(user)||!pw)reason='CONNACK 4/5 — bad username or password';
+    if(reason){setCls(S2.au,'ko');mark(L,S2.au.cx,S2.au.cy-60,false);t.add('Porte 1 ✕ '+reason,'ko');verdict('#s2-v',false,'Refusé à l\'authentification');busy=false;return}
+    setCls(S2.au,'ok');t.add('Porte 1 ✓ identité retenue : '+who+(port==='8883'?' (+ certificat vérifié)':''),'ok');
+    // porte 2
+    await fly(L,[P(S2.au),P(S2.ac)],C.it,(act==='write'?'PUBLISH ':'SUBSCRIBE ')+topic);
+    const rules=ACL[who==='anonymous'?'anonymous':who].filter(r=>r[0]===act);
+    const denied=ACL[who].some(r=>r[0]==='deny'&&covers(r[1],topic));
+    const hit=denied?null:rules.find(r=>covers(r[1],topic));
+    if(!hit){setCls(S2.ac,'ko');mark(L,S2.ac.cx,S2.ac.cy-60,false);
+      t.add(`Porte 2 ✕ ACL : ${who} n'a aucune règle "${act} ${topic}" (deny by default)`,'ko');
+      verdict('#s2-v',false,act==='write'?'Publication refusée par l\'ACL':'Abonnement refusé par l\'ACL (SUBACK 0x80)');busy=false;return}
+    setCls(S2.ac,'ok');t.add(`Porte 2 ✓ règle : ${act} ${hit[1]}`,'ok');
+    await fly(L,[P(S2.ac),P(S2.br)],C.ok,topic);setCls(S2.br,'ok');mark(L,S2.br.cx,S2.br.cy-60,true);
+    verdict('#s2-v',true,(act==='write'?'Message publié sur ':'Abonnement accepté à ')+topic);busy=false;
+  };
+})();
+
+/* ================= PILIER 3 ================= */
+const S3={};
+(function(){
+  const svg=$('#s3-svg'),L=el('g',{},svg);
+  const xc=170,xs=730;
+  el('rect',{class:'nbox it',x:70,y:14,width:200,height:50,rx:10},svg);el('text',{x:xc,y:44,'text-anchor':'middle',class:'lbl'},svg,'Client');
+  el('rect',{class:'nbox hot',x:630,y:14,width:200,height:50,rx:10},svg);el('text',{x:xs,y:44,'text-anchor':'middle',class:'lbl'},svg,'Mosquitto :8883');
+  el('line',{x1:xc,y1:64,x2:xc,y2:420,stroke:'#313a36','stroke-width':2,'stroke-dasharray':'5 5'},svg);
+  el('line',{x1:xs,y1:64,x2:xs,y2:420,stroke:'#313a36','stroke-width':2,'stroke-dasharray':'5 5'},svg);
+  const steps=[
+    {y:100,dir:1,txt:'1. ClientHello',c:C.it},
+    {y:150,dir:-1,txt:'2. ServerHello + certificat du serveur (broker.crt)',c:C.it},
+    {y:200,dir:0,txt:'Le client vérifie broker.crt avec ca.crt ✓',c:C.ok,note:true},
+    {y:250,dir:-1,txt:'3. CertificateRequest — « montre-moi TON certificat »',c:C.acc},
+    {y:300,dir:1,txt:'4. Certificat client + signature',c:C.acc,id:'cc'},
+    {y:350,dir:0,txt:'Le serveur vérifie la chaîne avec ca.crt',c:C.acc,note:true,id:'vf'},
+    {y:395,dir:-1,txt:'5. Finished → tunnel TLS établi',c:C.ok,id:'fin'}
+  ];
+  const rows=steps.map(s=>{
+    const g=el('g',{opacity:.18},svg);
+    if(s.dir){const x1=s.dir>0?xc:xs,x2=s.dir>0?xs:xc;
+      el('line',{x1,y1:s.y,x2,y2:s.y,stroke:s.c,'stroke-width':2.5,'marker-end':'url(#ah)'},g);
+      el('text',{x:450,y:s.y-8,'text-anchor':'middle',style:'font-size:13px;fill:'+s.c},g,s.txt)}
+    else{el('rect',{x:300,y:s.y-18,width:300,height:30,rx:8,fill:'#202624',stroke:s.c},g);
+      el('text',{x:450,y:s.y+2,'text-anchor':'middle',style:'font-size:12.5px;fill:'+s.c},g,s.txt)}
+    return {g,s};
+  });
+  const defs=el('defs',{},svg);const m=el('marker',{id:'ah',markerWidth:10,markerHeight:10,refX:8,refY:5,orient:'auto'},defs);el('path',{d:'M0,0 L10,5 L0,10 z',fill:'#9aa39d'},m);
+  const sel=seg('#s3-cert');const t=Term('#s3-t');
+  let busy=false;
+  $('#s3-go').onclick=async()=>{
+    if(busy)return;busy=true;const mode=sel();
+    rows.forEach(r=>r.g.setAttribute('opacity',.18));rows[5].g.querySelector('text').textContent='Le serveur vérifie la chaîne avec ca.crt';
+    t.clear();verdict('#s3-v',null,'Handshake en cours…');
+    t.add('$ openssl s_client -connect mosquitto:8883 -CAfile ca.crt'+(mode==='none'?'':mode==='valid'?' -cert browser.crt -key browser.key':' -cert intrus.crt -key intrus.key'),'in');
+    const show=async(i,txt,cls)=>{rows[i].g.setAttribute('opacity',1);if(txt)t.add(txt,cls);await sleep(750)};
+    await show(0,'>>> ClientHello','dim');await show(1,'<<< ServerHello, Certificate (CN=mosquitto)','dim');await show(2,'Verification: OK (serveur authentique)','ok');await show(3,'<<< CertificateRequest','dim');
+    if(mode==='none'){
+      t.add('>>> Certificate (vide)','dim');rows[4].g.setAttribute('opacity',.6);await sleep(700);
+      await show(5,'alert: handshake failure — certificate required','ko');
+      rows[5].g.querySelector('text').textContent='Aucun certificat → handshake refusé';
+      verdict('#s3-v',false,'Connexion REFUSÉE : certificat client manquant');
+      t.add('PASS (attendu) : le serveur EXIGE une identité.','ok');
+    }else if(mode==='forged'){
+      await show(4,'>>> Certificate (CN=intrus, émis par "FakeCA")','dim');
+      rows[5].g.querySelector('text').textContent='Chaîne introuvable dans ca.crt ✕';
+      await show(5,'alert: unknown ca (tlsv1 alert unknown ca)','ko');
+      verdict('#s3-v',false,'Connexion REFUSÉE : CA inconnue');
+      t.add('PASS (attendu) : un certificat auto-signé ne passe pas.','ok');
+    }else{
+      await show(4,'>>> Certificate (CN=browser, émis par notre CA)','dim');
+      rows[5].g.querySelector('text').textContent='Chaîne valide : browser ← CA ✓';
+      await show(5,'Verification: OK (client authentifié)','ok');
+      await show(6,'Cipher TLS_AES_256_GCM_SHA384 — tunnel établi','ok');
+      verdict('#s3-v',true,'Connexion ACCEPTÉE : identité = CN=browser');
+      t.add('→ MQTT peut maintenant commencer (CONNECT + mot de passe + ACL).','in');
+    }
+    busy=false;
+  };
+})();
+
+/* ================= PILIER 4 ================= */
+const S4={};
+(function(){
+  const g=$('#s4-nodes'),L=$('#s4-pk');
+  S4.br=mkNode(g,'br',20,150,150,70,'Navigateur','HTTPS','');
+  S4.nx=mkNode(g,'nx',290,120,170,130,'Nginx','3443 · 8443 · 3444','hot');
+  S4.gf=mkNode(g,'gf',640,20,200,70,'Grafana :3000','HTTP interne','it');
+  S4.db=mkNode(g,'db',640,150,200,70,'InfluxDB :8086','HTTPS interne','it');
+  S4.wb=mkNode(g,'wb',640,280,200,70,'Dashboard web','fichiers statiques','it');
+  S4.fw=el('text',{x:230,y:330,class:'tag'},g,'');
+  [['br','nx'],['nx','gf'],['nx','db'],['nx','wb']].forEach(([a,b])=>wire(g,S4[a],S4[b]));
+  g.querySelectorAll('.wire').forEach(x=>g.prepend(x));
+  const getEnt=seg('#s4-ent'),getCert=seg('#s4-cert'),t=Term('#s4-t');
+  const target={3443:S4.gf,8443:S4.db,3444:S4.wb};
+  const name={3443:'Grafana',8443:'InfluxDB',3444:'Dashboard web'};
+  let busy=false;
+  $('#s4-go').onclick=async()=>{
+    if(busy)return;busy=true;
+    const ent=getEnt(),cert=getCert()==='valid';
+    [S4.br,S4.nx,S4.gf,S4.db,S4.wb].forEach(n=>setCls(n,n===S4.nx?'hot':n===S4.br?'':'it'));
+    t.clear();verdict('#s4-v',null,'…');
+    if(ent==='3000'){
+      t.add('GET http://localhost:3000/','in');
+      await fly(L,[P(S4.br),[250,190]],C.ko,'');mark(L,250,190,false);
+      t.add('connection refused — aucun port 3000 publié sur l\'hôte','ko');
+      verdict('#s4-v',false,'Grafana n\'est pas joignable sans passer par Nginx');busy=false;return}
+    t.add(`GET https://localhost:${ent}/ (TLS${cert?' + cert client':''})`,'in');
+    await fly(L,[P(S4.br),P(S4.nx)],C.it,'TLS');
+    if(!cert){setCls(S4.nx,'ko');mark(L,S4.nx.cx,S4.nx.y-14,false);
+      t.add('nginx: ssl_verify_client on → 400 No required SSL certificate sent','ko');
+      verdict('#s4-v',false,'Bloqué à l\'entrée : pas de certificat client');busy=false;return}
+    setCls(S4.nx,'ok');t.add('nginx: certificat client vérifié contre ca.crt ✓','ok');
+    const dst=target[ent];
+    await fly(L,[P(S4.nx),P(dst)],ent==='8443'?C.acc:C.it,ent==='8443'?'HTTPS (re-chiffré)':'proxy_pass');
+    setCls(dst,'ok');
+    t.add(ent==='8443'?'proxy_pass https://influxdb:8086 — proxy_ssl_verify on ✓':ent==='3443'?'proxy_pass http://grafana:3000':'root /usr/share/nginx/mqtt-web-client → login.html','ok');
+    await fly(L,[P(dst),P(S4.nx),P(S4.br)],C.ok,'200 OK');
+    verdict('#s4-v',true,name[ent]+' servi en HTTPS, derrière mTLS');busy=false;
+  };
+})();
+
+/* ================= NAVIGATION / TOUR ================= */
+const NAMES=[['1','Segmentation OT/IT'],['2','Authentification & ACL',1],['3','mTLS',1],['4','Nginx HTTPS',1]];
+let cur=0;
+function go(i){cur=(i+4)%4;$$('section').forEach((s,k)=>s.classList.toggle('on',k===cur));$$('#nav button.pil').forEach((b,k)=>b.classList.toggle('on',k===cur));location.hash='p'+cur}
+NAMES.forEach((n,i)=>{const b=document.createElement('button');b.className='pil'+(n[2]?' star':'');b.innerHTML=`<b>${n[0]}</b>${n[1]}`;b.onclick=()=>go(i);$('#nav').appendChild(b)});
+const tb=document.createElement('button');tb.id='tour';tb.textContent='▶ Visite guidée';$('#nav').appendChild(tb);
+document.addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'||e.target.tagName==='SELECT')return;if(e.key==='ArrowRight')go(cur+1);if(e.key==='ArrowLeft')go(cur-1)});
+function toast(m,ms){const t=$('#toast');t.innerHTML=m;t.style.display='block';return sleep(ms).then(()=>t.style.display='none')}
+let touring=false;
+tb.onclick=async()=>{
+  if(touring){touring=false;return}
+  touring=true;tb.textContent='■ Arrêter';
+  const clickPreset=(i,n)=>$$('#s2-pre button')[n].click();
+  const run=async(i,msg,acts)=>{ if(!touring)return;go(i);await toast(msg,2600);for(const a of acts){if(!touring)return;a();await sleep(a.wait||5200)}};
+  const w=(f,ms)=>{f.wait=ms;return f};
+  await run(0,'<b>Pilier 1</b> — Les données passent par le broker, rien d\'autre.',[w(()=>$('#s1-flow').click(),6000),w(()=>$('#s1-direct').click(),3500),w(()=>$('#s1-read').click(),3500)]);
+  await run(1,'<b>Pilier 2</b> — Authentification puis ACL.',[w(()=>clickPreset(1,0),4200),w(()=>clickPreset(1,1),4200),w(()=>clickPreset(1,2),4000),w(()=>clickPreset(1,5),4000)]);
+  const setSeg=(sel,v)=>$(sel+' [data-v="'+v+'"]').click();
+  await run(2,'<b>Pilier 3</b> — mTLS : le client doit prouver qui il est.',[w(()=>{setSeg('#s3-cert','none');$('#s3-go').click()},7500),w(()=>{setSeg('#s3-cert','forged');$('#s3-go').click()},7500),w(()=>{setSeg('#s3-cert','valid');$('#s3-go').click()},8500)]);
+  await run(3,'<b>Pilier 4</b> — Nginx, l\'unique porte d\'entrée.',[w(()=>{setSeg('#s4-ent','3000');$('#s4-go').click()},3500),w(()=>{setSeg('#s4-ent','3443');setSeg('#s4-cert','none');$('#s4-go').click()},3500),w(()=>{setSeg('#s4-cert','valid');$('#s4-go').click()},4500),w(()=>{setSeg('#s4-ent','8443');$('#s4-go').click()},5000)]);
+  if(touring)await toast('<b>Résultat</b> : segmentation + authentification + mTLS + reverse proxy = défense en profondeur.',4500);
+  touring=false;tb.textContent='▶ Visite guidée';go(0);
+};
+go(Number((location.hash.match(/p(\d)/)||[0,0])[1]));
+</script>
+</body>
+</html>

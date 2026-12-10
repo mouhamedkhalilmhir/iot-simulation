@@ -47,7 +47,7 @@
                 }
             }
         ],
-        "cursorSync": "Off",
+        "cursorSync": "Crosshair",
         "editable": true,
         "elements": {
             "panel-1": {
@@ -116,10 +116,10 @@
                             "transformations": []
                         }
                     },
-                    "description": "",
+                    "description": "Pièces par minute, historique sur la période sélectionnée",
                     "id": 1,
                     "links": [],
-                    "title": "Taux de production par ligne (Historique)",
+                    "title": "Cadence par ligne",
                     "vizConfig": {
                         "group": "timeseries",
                         "kind": "VizConfig",
@@ -127,7 +127,8 @@
                             "fieldConfig": {
                                 "defaults": {
                                     "color": {
-                                        "mode": "palette-classic"
+                                        "mode": "fixed",
+                                        "fixedColor": "#8A8F96"
                                     },
                                     "custom": {
                                         "axisBorderShow": false,
@@ -148,13 +149,13 @@
                                         "insertNulls": false,
                                         "lineInterpolation": "smooth",
                                         "lineWidth": 2,
-                                        "pointSize": 5,
+                                        "pointSize": 4,
                                         "scaleDistribution": {
                                             "type": "linear"
                                         },
                                         "showPoints": "never",
                                         "showValues": false,
-                                        "spanNulls": false,
+                                        "spanNulls": 60000,
                                         "stacking": {
                                             "group": "A",
                                             "mode": "none"
@@ -167,34 +168,68 @@
                                         "mode": "absolute",
                                         "steps": [
                                             {
-                                                "color": "green",
+                                                "color": "#4CAF6A",
                                                 "value": 0
                                             }
                                         ]
-                                    }
+                                    },
+                                    "unit": "suffix: pcs/min"
                                 },
                                 "overrides": [
                                     {
-                                        "__systemRef": "hideSeriesFrom",
                                         "matcher": {
-                                            "id": "byNames",
-                                            "options": {
-                                                "mode": "exclude",
-                                                "names": [
-                                                    "Ligne 1"
-                                                ],
-                                                "prefix": "All except:",
-                                                "readOnly": true
-                                            }
+                                            "id": "byFrameRefID",
+                                            "options": "A"
                                         },
                                         "properties": [
                                             {
-                                                "id": "custom.hideFrom",
+                                                "id": "color",
                                                 "value": {
-                                                    "legend": false,
-                                                    "tooltip": true,
-                                                    "viz": true
+                                                    "mode": "fixed",
+                                                    "fixedColor": "#D4A24C"
                                                 }
+                                            },
+                                            {
+                                                "id": "displayName",
+                                                "value": "Ligne 1"
+                                            }
+                                        ]
+                                    },
+                                    {
+                                        "matcher": {
+                                            "id": "byFrameRefID",
+                                            "options": "B"
+                                        },
+                                        "properties": [
+                                            {
+                                                "id": "color",
+                                                "value": {
+                                                    "mode": "fixed",
+                                                    "fixedColor": "#8FB98B"
+                                                }
+                                            },
+                                            {
+                                                "id": "displayName",
+                                                "value": "Ligne 2"
+                                            }
+                                        ]
+                                    },
+                                    {
+                                        "matcher": {
+                                            "id": "byFrameRefID",
+                                            "options": "C"
+                                        },
+                                        "properties": [
+                                            {
+                                                "id": "color",
+                                                "value": {
+                                                    "mode": "fixed",
+                                                    "fixedColor": "#C97B5A"
+                                                }
+                                            },
+                                            {
+                                                "id": "displayName",
+                                                "value": "Ligne 3"
                                             }
                                         ]
                                     }
@@ -219,8 +254,8 @@
                                 },
                                 "tooltip": {
                                     "hideZeros": false,
-                                    "mode": "single",
-                                    "sort": "none"
+                                    "mode": "multi",
+                                    "sort": "desc"
                                 }
                             }
                         },
@@ -258,10 +293,10 @@
                             "transformations": []
                         }
                     },
-                    "description": "",
+                    "description": "Dernière valeur reçue par ligne",
                     "id": 2,
                     "links": [],
-                    "title": "Taux actuel (InstantanÃ©)",
+                    "title": "Cadence actuelle",
                     "vizConfig": {
                         "group": "stat",
                         "kind": "VizConfig",
@@ -269,29 +304,77 @@
                             "fieldConfig": {
                                 "defaults": {
                                     "color": {
-                                        "mode": "thresholds"
+                                        "mode": "fixed",
+                                        "fixedColor": "#8A8F96"
                                     },
                                     "thresholds": {
                                         "mode": "absolute",
                                         "steps": [
                                             {
-                                                "color": "red",
+                                                "color": "#E05A4E",
                                                 "value": 0
                                             },
                                             {
-                                                "color": "green",
+                                                "color": "#4CAF6A",
                                                 "value": 10
                                             }
                                         ]
                                     },
-                                    "unit": "pps"
+                                    "unit": "suffix: pcs/min",
+                                    "decimals": 1
                                 },
-                                "overrides": []
+                                "overrides": [
+                                    {
+                                        "matcher": {
+                                            "id": "byName",
+                                            "options": "Ligne 1"
+                                        },
+                                        "properties": [
+                                            {
+                                                "id": "color",
+                                                "value": {
+                                                    "mode": "fixed",
+                                                    "fixedColor": "#D4A24C"
+                                                }
+                                            }
+                                        ]
+                                    },
+                                    {
+                                        "matcher": {
+                                            "id": "byName",
+                                            "options": "Ligne 2"
+                                        },
+                                        "properties": [
+                                            {
+                                                "id": "color",
+                                                "value": {
+                                                    "mode": "fixed",
+                                                    "fixedColor": "#8FB98B"
+                                                }
+                                            }
+                                        ]
+                                    },
+                                    {
+                                        "matcher": {
+                                            "id": "byName",
+                                            "options": "Ligne 3"
+                                        },
+                                        "properties": [
+                                            {
+                                                "id": "color",
+                                                "value": {
+                                                    "mode": "fixed",
+                                                    "fixedColor": "#C97B5A"
+                                                }
+                                            }
+                                        ]
+                                    }
+                                ]
                             },
                             "options": {
                                 "colorMode": "value",
                                 "graphMode": "area",
-                                "justifyMode": "center",
+                                "justifyMode": "auto",
                                 "orientation": "auto",
                                 "percentChangeColorMode": "standard",
                                 "reduceOptions": {
@@ -302,7 +385,7 @@
                                     "values": false
                                 },
                                 "showPercentChange": false,
-                                "textMode": "auto",
+                                "textMode": "value_and_name",
                                 "wideLayout": true
                             }
                         },
@@ -340,10 +423,10 @@
                             "transformations": []
                         }
                     },
-                    "description": "",
+                    "description": "Rouge : critique · ambre : sous objectif · vert : nominal",
                     "id": 4,
                     "links": [],
-                    "title": "alerte ",
+                    "title": "État des cadences",
                     "vizConfig": {
                         "group": "gauge",
                         "kind": "VizConfig",
@@ -357,11 +440,13 @@
                                         "mode": "absolute",
                                         "steps": [
                                             {
-                                                "color": "dark-green",
+                                                "color": "#4CAF6A",
                                                 "value": 0
                                             }
                                         ]
-                                    }
+                                    },
+                                    "unit": "suffix: pcs/min",
+                                    "decimals": 1
                                 },
                                 "overrides": [
                                     {
@@ -377,15 +462,15 @@
                                                     "mode": "absolute",
                                                     "steps": [
                                                         {
-                                                            "color": "dark-red",
+                                                            "color": "#E05A4E",
                                                             "value": 0
                                                         },
                                                         {
-                                                            "color": "dark-yellow",
+                                                            "color": "#E0A030",
                                                             "value": 20
                                                         },
                                                         {
-                                                            "color": "dark-green",
+                                                            "color": "#4CAF6A",
                                                             "value": 40
                                                         }
                                                     ]
@@ -406,15 +491,15 @@
                                                     "mode": "absolute",
                                                     "steps": [
                                                         {
-                                                            "color": "dark-red",
+                                                            "color": "#E05A4E",
                                                             "value": 0
                                                         },
                                                         {
-                                                            "color": "dark-yellow",
+                                                            "color": "#E0A030",
                                                             "value": 10
                                                         },
                                                         {
-                                                            "color": "dark-green",
+                                                            "color": "#4CAF6A",
                                                             "value": 20
                                                         }
                                                     ]
@@ -435,15 +520,15 @@
                                                     "mode": "absolute",
                                                     "steps": [
                                                         {
-                                                            "color": "dark-red",
+                                                            "color": "#E05A4E",
                                                             "value": 0
                                                         },
                                                         {
-                                                            "color": "dark-yellow",
+                                                            "color": "#E0A030",
                                                             "value": 10
                                                         },
                                                         {
-                                                            "color": "dark-green",
+                                                            "color": "#4CAF6A",
                                                             "value": 14
                                                         }
                                                     ]
@@ -455,7 +540,7 @@
                             },
                             "options": {
                                 "barShape": "flat",
-                                "barWidthFactor": 0.54,
+                                "barWidthFactor": 0.4,
                                 "effects": {
                                     "barGlow": false,
                                     "centerGlow": false,
@@ -552,10 +637,10 @@
                             "transformations": []
                         }
                     },
-                    "description": "",
+                    "description": "Cumul par ligne avant contrôle qualité",
                     "id": 3,
                     "links": [],
-                    "title": "cumul production",
+                    "title": "Pièces produites",
                     "vizConfig": {
                         "group": "bargauge",
                         "kind": "VizConfig",
@@ -563,26 +648,74 @@
                             "fieldConfig": {
                                 "defaults": {
                                     "color": {
-                                        "mode": "thresholds"
+                                        "mode": "fixed",
+                                        "fixedColor": "#8A8F96"
                                     },
                                     "thresholds": {
                                         "mode": "absolute",
                                         "steps": [
                                             {
-                                                "color": "green",
+                                                "color": "#4CAF6A",
                                                 "value": 0
                                             },
                                             {
-                                                "color": "red",
+                                                "color": "#E05A4E",
                                                 "value": 80
                                             }
                                         ]
-                                    }
+                                    },
+                                    "unit": "suffix: pcs"
                                 },
-                                "overrides": []
+                                "overrides": [
+                                    {
+                                        "matcher": {
+                                            "id": "byFrameRefID",
+                                            "options": "A"
+                                        },
+                                        "properties": [
+                                            {
+                                                "id": "color",
+                                                "value": {
+                                                    "mode": "fixed",
+                                                    "fixedColor": "#D4A24C"
+                                                }
+                                            }
+                                        ]
+                                    },
+                                    {
+                                        "matcher": {
+                                            "id": "byFrameRefID",
+                                            "options": "B"
+                                        },
+                                        "properties": [
+                                            {
+                                                "id": "color",
+                                                "value": {
+                                                    "mode": "fixed",
+                                                    "fixedColor": "#8FB98B"
+                                                }
+                                            }
+                                        ]
+                                    },
+                                    {
+                                        "matcher": {
+                                            "id": "byFrameRefID",
+                                            "options": "C"
+                                        },
+                                        "properties": [
+                                            {
+                                                "id": "color",
+                                                "value": {
+                                                    "mode": "fixed",
+                                                    "fixedColor": "#C97B5A"
+                                                }
+                                            }
+                                        ]
+                                    }
+                                ]
                             },
                             "options": {
-                                "displayMode": "gradient",
+                                "displayMode": "basic",
                                 "legend": {
                                     "calcs": [],
                                     "displayMode": "list",
@@ -593,7 +726,7 @@
                                 "maxVizHeight": 300,
                                 "minVizHeight": 16,
                                 "minVizWidth": 8,
-                                "namePlacement": "auto",
+                                "namePlacement": "left",
                                 "orientation": "auto",
                                 "reduceOptions": {
                                     "calcs": [
@@ -621,10 +754,10 @@
                         "spec": {
                             "element": {
                                 "kind": "ElementReference",
-                                "name": "panel-1"
+                                "name": "panel-2"
                             },
-                            "height": 9,
-                            "width": 24,
+                            "height": 6,
+                            "width": 16,
                             "x": 0,
                             "y": 0
                         }
@@ -634,12 +767,12 @@
                         "spec": {
                             "element": {
                                 "kind": "ElementReference",
-                                "name": "panel-2"
+                                "name": "panel-4"
                             },
-                            "height": 8,
-                            "width": 12,
-                            "x": 0,
-                            "y": 9
+                            "height": 6,
+                            "width": 8,
+                            "x": 16,
+                            "y": 0
                         }
                     },
                     {
@@ -647,12 +780,12 @@
                         "spec": {
                             "element": {
                                 "kind": "ElementReference",
-                                "name": "panel-4"
+                                "name": "panel-1"
                             },
-                            "height": 8,
-                            "width": 12,
-                            "x": 12,
-                            "y": 9
+                            "height": 10,
+                            "width": 24,
+                            "x": 0,
+                            "y": 6
                         }
                     },
                     {
@@ -662,10 +795,10 @@
                                 "kind": "ElementReference",
                                 "name": "panel-3"
                             },
-                            "height": 8,
+                            "height": 6,
                             "width": 24,
                             "x": 0,
-                            "y": 17
+                            "y": 16
                         }
                     }
                 ]

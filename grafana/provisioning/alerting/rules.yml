@@ -59,7 +59,7 @@ groups:
         annotations:
           summary: Systeme arrete - aucune donnee de production depuis plus de 2 minutes
           description: Node-RED a cesse d'envoyer les donnees. Verifiez le systeme (VM, Docker, Node-RED).
-        isPaused: true
+        isPaused: false
 
   - orgId: 1
     name: ligne-alerts
@@ -119,4 +119,126 @@ groups:
         annotations:
           summary: Alerte de production - une ligne est en panne ou en baisse
           description: Le systeme a detecte une alerte (ALERT_ACTIVE). Consultez le dashboard pour voir la ligne impactee.
-        isPaused: true
+        isPaused: false
+
+  - orgId: 1
+    name: atelier-alerts
+    folder: IIoT
+    interval: 30s
+    rules:
+      - uid: surchauffe-alert
+        title: Surchauffe atelier
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 60
+              to: 0
+            datasourceUid: InfluxDB_Simulation
+            model:
+              refId: A
+              datasource:
+                type: influxdb
+                uid: InfluxDB_Simulation
+              queryType: query
+              rawQuery: true
+              query: |
+                from(bucket: "production_data")
+                  |> range(start: -45s)
+                  |> filter(fn: (r) => r._measurement == "sensor_dht11" and r._field == "temperature")
+                  |> group()
+                  |> max()
+                  |> keep(columns: ["_value"])
+              intervalMs: 1000
+              maxDataPoints: 43200
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              datasource:
+                type: __expr__
+                uid: __expr__
+              conditions:
+                - evaluator:
+                    type: gt
+                    params: [35]
+                  operator:
+                    type: and
+                  query:
+                    params: [A]
+                  reducer:
+                    type: last
+              intervalMs: 1000
+              maxDataPoints: 43200
+        for: 0s
+        noDataState: OK
+        execErrState: Error
+        labels:
+          severity: warning
+        annotations:
+          summary: Temperature atelier superieure a 35 C
+          description: Verifier la ventilation de l atelier.
+        isPaused: false
+
+  - orgId: 1
+    name: energie-alerts
+    folder: IIoT
+    interval: 30s
+    rules:
+      - uid: surintensite-alert
+        title: Surintensite servo
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 60
+              to: 0
+            datasourceUid: InfluxDB_Simulation
+            model:
+              refId: A
+              datasource:
+                type: influxdb
+                uid: InfluxDB_Simulation
+              queryType: query
+              rawQuery: true
+              query: |
+                from(bucket: "production_data")
+                  |> range(start: -45s)
+                  |> filter(fn: (r) => r._measurement == "energie" and r._field == "current_peak_mA")
+                  |> group()
+                  |> max()
+                  |> keep(columns: ["_value"])
+              intervalMs: 1000
+              maxDataPoints: 43200
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              datasource:
+                type: __expr__
+                uid: __expr__
+              conditions:
+                - evaluator:
+                    type: gt
+                    params: [600]
+                  operator:
+                    type: and
+                  query:
+                    params: [A]
+                  reducer:
+                    type: last
+              intervalMs: 1000
+              maxDataPoints: 43200
+        for: 0s
+        noDataState: OK
+        execErrState: Error
+        labels:
+          severity: warning
+        annotations:
+          summary: Courant crete du servo superieur a 600 mA
+          description: Servo bloque ou en court-circuit possible.
+        isPaused: false

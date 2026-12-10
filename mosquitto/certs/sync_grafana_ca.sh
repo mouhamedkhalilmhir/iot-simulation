@@ -3,7 +3,7 @@
 # À exécuter APRÈS chaque génération/régénération de la PKI, sinon Grafana
 # ne pourra pas vérifier le certificat TLS d'InfluxDB (CA différente).
 # Usage :
-#   docker run --rm -v "C:\chemin\vers\iiot-stage-simulation:/project" alpine sh /project/mosquitto/certs/sync_grafana_ca.sh
+#   docker run --rm -v "C:\chemin\vers\iot-simulation:/project" alpine sh /project/mosquitto/certs/sync_grafana_ca.sh
 set -e
 cd /project
 YAML=grafana/provisioning/datasources/influxdb.yml

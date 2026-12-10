@@ -1,4 +1,4 @@
-# Projet Simulation IIoT — Stage Docodify
+# Projet Simulation IIoT — Docodify
 
 Plateforme de supervision d'une usine simulée : 3 lignes de production émises par Node-RED, un capteur DHT11 temps réel (ESP32-S3), un broker Mosquitto **chiffré + authentifié par certificats (mTLS)**, une chaîne Telegraf → InfluxDB → Grafana, et un dashboard web en temps réel servi via nginx.
 
@@ -28,7 +28,7 @@ git --version
 
 ```powershell
 git clone <URL-DU-REPO>
-cd iiot-stage-simulation
+cd iot-simulation
 ```
 
 ---
@@ -62,7 +62,7 @@ Tout ce qui est chiffré repose sur **une seule CA privée**. Rien de sensible n
 Génération sur un poste vierge (docker serve à exécuter openssl, absent de Windows) :
 
 ```powershell
-docker run --rm -v "C:\chemin\vers\iiot-stage-simulation\mosquitto\certs:/certs" alpine sh /certs/gen_certs.sh
+docker run --rm -v "C:\chemin\vers\iot-simulation\mosquitto\certs:/certs" alpine sh /certs/gen_certs.sh
 ```
 
 Ce script crée tout : la CA, le certificat serveur broker, le certificat nginx, le certificat InfluxDB (HTTPS interne), et 4 certificats clients (`telegraf`, `nodered`, `browser`, `khalil`) + les fichiers `.p12`.
@@ -83,7 +83,7 @@ Fichiers produits dans `mosquitto/certs/` :
 
 > ⚠️ **Après toute génération de PKI**, Grafana doit connaître la nouvelle CA (le datasource l'embarque en dur). Exécute :
 > ```powershell
-> docker run --rm -v "C:\chemin\vers\iiot-stage-simulation:/project" alpine sh /project/mosquitto/certs/sync_grafana_ca.sh
+> docker run --rm -v "C:\chemin\vers\iot-simulation:/project" alpine sh /project/mosquitto/certs/sync_grafana_ca.sh
 > ```
 > Puis `docker compose restart grafana`.
 
@@ -125,7 +125,7 @@ docker compose up -d
 Au premier lancement :
 - les images sont téléchargées (quelques minutes) ;
 - Mosquitto génère automatiquement son fichier `pwfile` avec les comptes `telegraf` et `nodered` ;
-- Telegraf (7 connecteurs MQTT) et Node-RED se connectent en **mTLS** sur `8883`.
+- Telegraf (9 connecteurs MQTT) et Node-RED se connectent en **mTLS** sur `8883`.
 
 Vérification :
 
@@ -187,7 +187,10 @@ docker compose ps
 | `usine/ligne{1..3}/status` | Node-RED | JSON (heartbeat) |
 | `usine/ligne1/alerte` | Node-RED | `ALERT_ACTIVE` / `ALERT_START` |
 | `usine/machine/temperature` | Node-RED | Float (température machine) |
-| `usine/sensor/dht11` | ESP32 | `{"temperature":24.5,"humidity":62.3}` |
+| `usine/sensor/dht11` | ESP32 virtuel (Node-RED, simulé) | `{"temperature":24.5,"humidity":62.3}` |
+| `usine/machine/energie` | ESP32 virtuel (Node-RED, simulé) | `{"voltage":5.02,"current_mA":120.4,"power_mW":604.1,"current_peak_mA":410.0,"simulated":true}` |
+| `usine/ligne1/commande` | Dashboard web (compte `telegraf`) | `open` / `close` / `0`..`180` — seul ce compte peut écrire (ACL ; `nodered` est bloqué par `topic deny`) |
+| `usine/ligne1/servo/etat` | ESP32 virtuel (servo simulé) | `{"angle":90,"state":"open"}` (retenu) |
 
 ---
 
@@ -200,7 +203,7 @@ docker compose ps
  ESP32/DHT11 ─1884┤            ├ 1884 (OT, anonyme)                (mTLS 8883)         │
  (WiFi)           └──►         ├ 1883 (IT, user/pass)                                 ▼
                                ├ 8883 (mTLS: cert+user/pass)                 nginx HTTPS + mTLS
-                               └ 9001 (WSS mTLS: dashboard)                         │
+                               └ 9001 (WSS TLS + user/pass: dashboard)                         │
                                                                         ┌────────────┴───────────┐
                                                                         ▼                      ▼
                                                                Dashboard web          Grafana / InfluxDB
@@ -212,7 +215,7 @@ docker compose ps
 ## 12. Contenu du dépôt
 
 ```
-iiot-stage-simulation/
+iot-simulation/
 ├── docker-compose.yml     # Orchestration (5 conteneurs + nginx-proxy)
 ├── .env.example           # Modèle de configuration
 ├── start-project.ps1      # Démarrage automatique (au boot Windows)
@@ -222,17 +225,84 @@ iiot-stage-simulation/
 │   ├── mosquitto.conf     # 4 listeners + ACL
 │   ├── aclfile            # Droits par identité
 │   └── certs/*.sh         # Scripts PKI (gen, regen, verify)
-├── nodered/flows.json     # Simulation 3 lignes + alertes
-├── telegraf/telegraf.conf # 7 connecteurs MQTT → InfluxDB (mTLS)
+├── nodered/flows.json     # Simulation 3 lignes + alertes + ESP32 virtuel
+├── demo/                  # Démo interactive, vidéo du pipeline, présentation
+├── telegraf/telegraf.conf # 9 connecteurs MQTT → InfluxDB (mTLS)
 ├── influxdb/              # Init + données
 ├── grafana/               # Provisioning (dashboards, alerting, datasources)
 ├── mqtt-web-client/       # Dashboard web (login + dashboard)
-└── esp32-sensor/          # Code ESP32-S3 + DHT11
+└── esp32-sensor/          # Code ESP32-S3 : DHT11 + INA219/servo SG90
 ```
 
 ---
 
-## 13. Alertes email (optionnel)
+## 13. Alertes e-mail (SMTP)
 
-Les règles Grafana (`grafana/provisioning/alerting/rules.yml`) détectent la panne (`usine/ligne1/alerte`) ou la baisse de production et envoient un email via Gmail SMTP si `SMTP_USER`/`SMTP_PASSWORD` sont renseignés dans `.env`.
-Mot de passe d'application Gmail : Google Compte → Sécurité → Validation en 2 étapes → Mots de passe d'application (16 caractères, sans espaces).
+Règles provisionnées dans `grafana/provisioning/alerting/rules.yml`, évaluées toutes les 30 s :
+
+| Règle | Condition | Gravité |
+|-------|-----------|---------|
+| Système arrêté | moins de 10 mesures `production` en 2 min | critique |
+| Ligne en panne ou en baisse | alerte de production reçue | critique |
+| Surchauffe atelier | `temperature` > 35 °C | avertissement |
+| Surintensité servo | `current_peak_mA` > 600 mA | avertissement |
+
+Le destinataire est défini par `ALERT_EMAIL`. Politique d'envoi : `notification-policies.yml` (regroupement 30 s, rappel toutes les 4 h).
+
+### Configurer Gmail (obligatoire pour recevoir les e-mails)
+
+1. Sur le compte Google expéditeur, activer la **validation en deux étapes**.
+2. Créer un **mot de passe d'application** : <https://myaccount.google.com/apppasswords>.
+3. Dans `.env` (jamais committé) :
+   ```
+   SMTP_USER=adresse@gmail.com
+   SMTP_PASSWORD=xxxxxxxxxxxxxxxx
+   SMTP_FROM_ADDRESS=adresse@gmail.com
+   ALERT_EMAIL=destinataire@example.com
+   ```
+4. Recréer Grafana : `docker compose up -d grafana` (un simple `restart` ne relit pas `.env`).
+
+Sans mot de passe d'application, les règles se déclenchent mais Gmail refuse l'envoi (`535 Username and Password not accepted` dans `docker logs grafana-dashboard`).
+
+### Tester une alerte
+
+Dans Node-RED (<http://localhost:1880>), groupe **ESP32 virtuel** en bas du flow, cliquer sur **Demo : surchauffe** ou **Demo : surintensite** (effet pendant 90 s).
+
+---
+
+## 14. Capteurs simulés (ESP32 virtuel)
+
+Les capteurs physiques n'étant pas opérationnels, le groupe **ESP32 virtuel** (en bas du flow Node-RED) génère les valeurs :
+température et humidité, tension/courant/puissance, et la position d'une vanne qui répond à `usine/ligne1/commande`.
+
+- Il se connecte sur le port OT `1884` en anonyme, avec les mêmes droits que la vraie carte.
+- Les messages d'énergie portent `"simulated": true`. Ces valeurs **ne sont pas des mesures**.
+- Si la vraie carte est utilisée en application complète (`TEST_MODE 0`), désactiver le groupe virtuel pour éviter les doublons.
+
+### Carte ESP32-S3 (optionnel)
+
+Code modulaire et modes de test : [esp32-sensor/ina219_servo/SETUP.md](esp32-sensor/ina219_servo/SETUP.md).
+
+| Élément | Broche |
+|---------|--------|
+| Servo SG90 (signal) | GPIO5 |
+| Capteur IR (OUT) | GPIO6 |
+| INA219 SDA / SCL | GPIO8 / GPIO9 |
+
+État constaté : WiFi, MQTT et commandes vérifiés ; INA219 non détecté sur le bus I2C ; capteur IR et mouvement du servo non validés.
+
+> L'ESP32 ne se connecte qu'en **2,4 GHz**. Dans `secrets.h`, `MQTT_SERVER` doit être l'IP actuelle du PC.
+> Un service Mosquitto installé sous Windows occupe `localhost:1883` : tester avec l'IP locale du PC.
+
+---
+
+## 15. Démonstration et présentation
+
+> Seul `demo/demo.html` est versionné : la présentation et les vidéos sont fournies à part.
+
+| Fichier | Contenu |
+|---------|---------|
+| `demo/demo.html` | Démo interactive des 4 piliers (hors ligne, simulée) |
+| `demo/Presentation-IIoT.pptx` | Présentation courte : zoom sur chaque composant et ses broches (garder `demo.html` dans le même dossier) |
+| `demo/demo-narree.mp4` | Démonstration commentée en français |
+| `demo/pipeline-complet.mp4` | Vidéo du pipeline complet |

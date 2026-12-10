@@ -32,3 +32,6 @@ mosquitto/pwfile
 client_ext.cnf
 temp_dashboard.json
 js/
+
+# ESP32 — identifiants WiFi locaux
+esp32-sensor/**/secrets.h

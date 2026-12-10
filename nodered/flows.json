@@ -334,7 +334,7 @@
                 "vt": "num"
             }
         ],
-        "repeat": "60",
+        "repeat": "5",
         "crontab": "",
         "once": true,
         "onceDelay": 0.1,
@@ -354,7 +354,7 @@
         "type": "function",
         "z": "f6f2187d.f17ca8",
         "name": "simulation",
-        "func": "\nlet lastTemp = context.get('lastTemp') || msg.payload;\n\n// small random step, +/- 0.5\nlet step = Math.random() - 0.5;\nlet newTemp = lastTemp + step;\n\n// clamp so it stays realistic\nif (newTemp > 90) newTemp = 90;\nif (newTemp < 40) newTemp = 40;\n\nnewTemp = Math.round(newTemp * 10) / 10; // keep one decimal\n\ncontext.set('lastTemp', newTemp);\n\nmsg.payload = newTemp;\nreturn msg;",
+        "func": "\nlet lastTemp = context.get('lastTemp') || 65;   // valeur de depart (msg.payload est un horodatage)\n\n// small random step, +/- 0.5\nlet step = Math.random() - 0.5;\nlet newTemp = lastTemp + step;\n\n// clamp so it stays realistic\nif (newTemp > 90) newTemp = 90;\nif (newTemp < 40) newTemp = 40;\n\nnewTemp = Math.round(newTemp * 10) / 10; // keep one decimal\n\ncontext.set('lastTemp', newTemp);\n\nmsg.payload = newTemp;\nreturn msg;",
         "outputs": 1,
         "timeout": 0,
         "noerr": 0,
@@ -925,5 +925,293 @@
         "x": 1150,
         "y": 280,
         "wires": []
+    },
+    {
+        "id": "virt_group",
+        "type": "group",
+        "z": "f6f2187d.f17ca8",
+        "name": "ESP32 virtuel (capteurs et servo simules)",
+        "style": {
+            "label": true
+        },
+        "nodes": [
+            "virt_tick",
+            "virt_sensors",
+            "virt_out",
+            "virt_cmd",
+            "virt_boot",
+            "virt_servo",
+            "virt_outservo",
+            "virt_btnheat",
+            "virt_heat",
+            "virt_btnover",
+            "virt_over"
+        ],
+        "x": 54,
+        "y": 2079,
+        "w": 1200,
+        "h": 320
+    },
+    {
+        "id": "virt_broker",
+        "type": "mqtt-broker",
+        "name": "Mosquitto OT 1884 (anonyme, comme l'ESP32)",
+        "broker": "mosquitto",
+        "port": "1884",
+        "clientid": "esp32-virtuel",
+        "autoConnect": true,
+        "usetls": false,
+        "protocolVersion": "4",
+        "keepalive": "60",
+        "cleansession": true
+    },
+    {
+        "id": "virt_tick",
+        "type": "inject",
+        "z": "f6f2187d.f17ca8",
+        "g": "virt_group",
+        "name": "Mesure toutes les 2 s",
+        "x": 200,
+        "y": 2120,
+        "wires": [
+            [
+                "virt_sensors"
+            ]
+        ],
+        "props": [
+            {
+                "p": "payload"
+            },
+            {
+                "p": "topic",
+                "vt": "str"
+            }
+        ],
+        "repeat": "2",
+        "crontab": "",
+        "once": true,
+        "onceDelay": 1,
+        "topic": "",
+        "payload": "",
+        "payloadType": "date"
+    },
+    {
+        "id": "virt_sensors",
+        "type": "function",
+        "z": "f6f2187d.f17ca8",
+        "g": "virt_group",
+        "name": "Capteurs simules (DHT11 + INA219)",
+        "x": 520,
+        "y": 2120,
+        "wires": [
+            [
+                "virt_out"
+            ],
+            [
+                "virt_out"
+            ],
+            [
+                "virt_outservo"
+            ]
+        ],
+        "func": "// ESP32 virtuel : valeurs SIMULEES (memes topics et formats que la vraie carte)\nconst now = Date.now();\nconst rnd = (a, b) => a + Math.random() * (b - a);\nconst r = (v, d) => Math.round(v * 10 ** d) / 10 ** d;\n\n// DHT11 : derive lente + surchauffe declenchee par le bouton\nlet t = flow.get('v_temp') || 24;\nt += rnd(-0.2, 0.2) + (24 - t) * 0.05;\nflow.set('v_temp', t);\nconst hot = now < (flow.get('v_hotUntil') || 0);\nconst dht = { temperature: r(hot ? rnd(41, 44) : t, 1), humidity: r(rnd(55, 62), 1) };\n\n// INA219 : repos ~6 mA, pic ~350 mA quand le servo bouge, surintensite sur bouton\nconst moved = now - (flow.get('v_movedAt') || 0) < 2500;\nconst over = now < (flow.get('v_overUntil') || 0);\nconst i = over ? rnd(650, 750) : moved ? rnd(55, 80) : rnd(5, 7);\nconst peak = over ? rnd(850, 950) : moved ? rnd(300, 380) : i + rnd(0.5, 1.5);\nconst v = 5.05 - 0.0006 * i + rnd(-0.01, 0.01);\nconst energie = { voltage: r(v, 2), current_mA: r(i, 1), power_mW: r(v * i, 1),\n                  current_peak_mA: r(peak, 1), simulated: true };\n\n// Position de la vanne republiee a chaque mesure : Grafana a toujours des points recents\nconst angle = flow.get('v_angle') || 0;\nconst etat = { angle, state: angle === 90 ? 'open' : angle === 0 ? 'closed' : 'custom' };\n\nreturn [ { topic: 'usine/sensor/dht11', payload: JSON.stringify(dht) },\n         { topic: 'usine/machine/energie', payload: JSON.stringify(energie) },\n         { topic: 'usine/ligne1/servo/etat', payload: JSON.stringify(etat), retain: true } ];",
+        "outputs": 3,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": []
+    },
+    {
+        "id": "virt_out",
+        "type": "mqtt out",
+        "z": "f6f2187d.f17ca8",
+        "g": "virt_group",
+        "name": "Publier",
+        "x": 900,
+        "y": 2120,
+        "wires": [],
+        "topic": "",
+        "qos": "0",
+        "retain": "",
+        "broker": "virt_broker"
+    },
+    {
+        "id": "virt_cmd",
+        "type": "mqtt in",
+        "z": "f6f2187d.f17ca8",
+        "g": "virt_group",
+        "name": "Commande servo",
+        "x": 200,
+        "y": 2200,
+        "wires": [
+            [
+                "virt_servo"
+            ]
+        ],
+        "topic": "usine/ligne1/commande",
+        "qos": "1",
+        "datatype": "utf8",
+        "broker": "virt_broker",
+        "inputs": 0
+    },
+    {
+        "id": "virt_boot",
+        "type": "inject",
+        "z": "f6f2187d.f17ca8",
+        "g": "virt_group",
+        "name": "Etat initial",
+        "x": 200,
+        "y": 2250,
+        "wires": [
+            [
+                "virt_servo"
+            ]
+        ],
+        "props": [
+            {
+                "p": "payload"
+            },
+            {
+                "p": "topic",
+                "vt": "str"
+            }
+        ],
+        "repeat": "",
+        "crontab": "",
+        "once": true,
+        "onceDelay": 1,
+        "topic": "",
+        "payload": "",
+        "payloadType": "date"
+    },
+    {
+        "id": "virt_servo",
+        "type": "function",
+        "z": "f6f2187d.f17ca8",
+        "g": "virt_group",
+        "name": "Servo virtuel",
+        "x": 520,
+        "y": 2220,
+        "wires": [
+            [
+                "virt_outservo"
+            ]
+        ],
+        "func": "// Servo virtuel : memes commandes que le firmware (open/close/0..180/{\"angle\":n})\nlet angle = flow.get('v_angle') || 0;\nif (msg.topic === 'usine/ligne1/commande') {\n    let c = String(msg.payload).trim().toLowerCase(), a = -1;\n    if (c === 'open' || c === 'ouvrir') a = 90;\n    else if (c === 'close' || c === 'fermer') a = 0;\n    else if (/^\\d{1,3}$/.test(c)) a = Number(c);\n    else { try { a = JSON.parse(c).angle; } catch (e) {} }\n    if (!Number.isInteger(a) || a < 0 || a > 180) { node.warn('Commande ignoree : ' + c); return null; }\n    angle = a;\n    flow.set('v_angle', a);\n    flow.set('v_movedAt', Date.now());\n}\nconst state = angle === 90 ? 'open' : angle === 0 ? 'closed' : 'custom';\nreturn { topic: 'usine/ligne1/servo/etat', payload: JSON.stringify({ angle, state }), retain: true };",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": []
+    },
+    {
+        "id": "virt_outservo",
+        "type": "mqtt out",
+        "z": "f6f2187d.f17ca8",
+        "g": "virt_group",
+        "name": "Publier etat servo",
+        "x": 900,
+        "y": 2220,
+        "wires": [],
+        "topic": "",
+        "qos": "0",
+        "retain": "",
+        "broker": "virt_broker"
+    },
+    {
+        "id": "virt_btnheat",
+        "type": "inject",
+        "z": "f6f2187d.f17ca8",
+        "g": "virt_group",
+        "name": "Demo : surchauffe",
+        "x": 200,
+        "y": 2310,
+        "wires": [
+            [
+                "virt_heat"
+            ]
+        ],
+        "props": [
+            {
+                "p": "payload"
+            },
+            {
+                "p": "topic",
+                "vt": "str"
+            }
+        ],
+        "repeat": "",
+        "crontab": "",
+        "once": false,
+        "onceDelay": 1,
+        "topic": "",
+        "payload": "",
+        "payloadType": "date"
+    },
+    {
+        "id": "virt_heat",
+        "type": "function",
+        "z": "f6f2187d.f17ca8",
+        "g": "virt_group",
+        "name": "Forcer temperature > 40 C",
+        "x": 520,
+        "y": 2310,
+        "wires": [
+            []
+        ],
+        "func": "flow.set('v_hotUntil', Date.now() + 90000);\nnode.warn('Surchauffe simulee pendant 90 s');\nreturn null;",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": []
+    },
+    {
+        "id": "virt_btnover",
+        "type": "inject",
+        "z": "f6f2187d.f17ca8",
+        "g": "virt_group",
+        "name": "Demo : surintensite",
+        "x": 200,
+        "y": 2360,
+        "wires": [
+            [
+                "virt_over"
+            ]
+        ],
+        "props": [
+            {
+                "p": "payload"
+            },
+            {
+                "p": "topic",
+                "vt": "str"
+            }
+        ],
+        "repeat": "",
+        "crontab": "",
+        "once": false,
+        "onceDelay": 1,
+        "topic": "",
+        "payload": "",
+        "payloadType": "date"
+    },
+    {
+        "id": "virt_over",
+        "type": "function",
+        "z": "f6f2187d.f17ca8",
+        "g": "virt_group",
+        "name": "Forcer courant > 800 mA",
+        "x": 520,
+        "y": 2360,
+        "wires": [
+            []
+        ],
+        "func": "flow.set('v_overUntil', Date.now() + 90000);\nnode.warn('Surintensite simulee pendant 90 s');\nreturn null;",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": []
     }
 ]

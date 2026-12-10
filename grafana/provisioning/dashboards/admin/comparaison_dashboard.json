@@ -47,7 +47,7 @@
                 }
             }
         ],
-        "cursorSync": "Off",
+        "cursorSync": "Crosshair",
         "editable": true,
         "elements": {
             "panel-6": {
@@ -101,7 +101,7 @@
                     "description": "",
                     "id": 6,
                     "links": [],
-                    "title": "pieces conformes/non conformes ligne 1",
+                    "title": "Qualité ligne 1 · bonnes / rebuts",
                     "vizConfig": {
                         "group": "timeseries",
                         "kind": "VizConfig",
@@ -120,23 +120,23 @@
                                         "barAlignment": 0,
                                         "barWidthFactor": 0.6,
                                         "drawStyle": "line",
-                                        "fillOpacity": 0,
-                                        "gradientMode": "none",
+                                        "fillOpacity": 10,
+                                        "gradientMode": "opacity",
                                         "hideFrom": {
                                             "legend": false,
                                             "tooltip": false,
                                             "viz": false
                                         },
                                         "insertNulls": false,
-                                        "lineInterpolation": "linear",
-                                        "lineWidth": 1,
-                                        "pointSize": 5,
+                                        "lineInterpolation": "smooth",
+                                        "lineWidth": 2,
+                                        "pointSize": 4,
                                         "scaleDistribution": {
                                             "type": "linear"
                                         },
-                                        "showPoints": "auto",
+                                        "showPoints": "never",
                                         "showValues": false,
-                                        "spanNulls": false,
+                                        "spanNulls": 60000,
                                         "stacking": {
                                             "group": "A",
                                             "mode": "none"
@@ -149,44 +149,53 @@
                                         "mode": "absolute",
                                         "steps": [
                                             {
-                                                "color": "green",
+                                                "color": "#4CAF6A",
                                                 "value": 0
                                             },
                                             {
-                                                "color": "red",
+                                                "color": "#E05A4E",
                                                 "value": 80
                                             }
                                         ]
-                                    }
+                                    },
+                                    "unit": "suffix: pcs"
                                 },
                                 "overrides": [
                                     {
                                         "matcher": {
-                                            "id": "byName",
-                                            "options": "Bonnes value {host=\"ccbec904382c\", ligne=\"ligne1\", topic=\"usine/ligne1/Bonnes\"}"
+                                            "id": "byFrameRefID",
+                                            "options": "A"
                                         },
                                         "properties": [
                                             {
                                                 "id": "color",
                                                 "value": {
-                                                    "fixedColor": "dark-green",
-                                                    "mode": "fixed"
+                                                    "mode": "fixed",
+                                                    "fixedColor": "#4CAF6A"
                                                 }
+                                            },
+                                            {
+                                                "id": "displayName",
+                                                "value": "Bonnes"
                                             }
                                         ]
                                     },
                                     {
                                         "matcher": {
-                                            "id": "byName",
-                                            "options": "Mauvaises value {host=\"ccbec904382c\", ligne=\"ligne1\", topic=\"usine/ligne1/Mauvaises\"}"
+                                            "id": "byFrameRefID",
+                                            "options": "B"
                                         },
                                         "properties": [
                                             {
                                                 "id": "color",
                                                 "value": {
-                                                    "fixedColor": "dark-red",
-                                                    "mode": "fixed"
+                                                    "mode": "fixed",
+                                                    "fixedColor": "#E05A4E"
                                                 }
+                                            },
+                                            {
+                                                "id": "displayName",
+                                                "value": "Rebuts"
                                             }
                                         ]
                                     }
@@ -207,8 +216,8 @@
                                 },
                                 "tooltip": {
                                     "hideZeros": false,
-                                    "mode": "single",
-                                    "sort": "none"
+                                    "mode": "multi",
+                                    "sort": "desc"
                                 }
                             }
                         },
@@ -267,7 +276,7 @@
                     "description": "",
                     "id": 7,
                     "links": [],
-                    "title": "pieces conformes/non conformes ligne 2",
+                    "title": "Qualité ligne 2 · bonnes / rebuts",
                     "vizConfig": {
                         "group": "timeseries",
                         "kind": "VizConfig",
@@ -286,23 +295,23 @@
                                         "barAlignment": 0,
                                         "barWidthFactor": 0.6,
                                         "drawStyle": "line",
-                                        "fillOpacity": 0,
-                                        "gradientMode": "none",
+                                        "fillOpacity": 10,
+                                        "gradientMode": "opacity",
                                         "hideFrom": {
                                             "legend": false,
                                             "tooltip": false,
                                             "viz": false
                                         },
                                         "insertNulls": false,
-                                        "lineInterpolation": "linear",
-                                        "lineWidth": 1,
-                                        "pointSize": 5,
+                                        "lineInterpolation": "smooth",
+                                        "lineWidth": 2,
+                                        "pointSize": 4,
                                         "scaleDistribution": {
                                             "type": "linear"
                                         },
-                                        "showPoints": "auto",
+                                        "showPoints": "never",
                                         "showValues": false,
-                                        "spanNulls": false,
+                                        "spanNulls": 60000,
                                         "stacking": {
                                             "group": "A",
                                             "mode": "none"
@@ -315,44 +324,53 @@
                                         "mode": "absolute",
                                         "steps": [
                                             {
-                                                "color": "green",
+                                                "color": "#4CAF6A",
                                                 "value": 0
                                             },
                                             {
-                                                "color": "red",
+                                                "color": "#E05A4E",
                                                 "value": 80
                                             }
                                         ]
-                                    }
+                                    },
+                                    "unit": "suffix: pcs"
                                 },
                                 "overrides": [
                                     {
                                         "matcher": {
-                                            "id": "byName",
-                                            "options": "Mauvaises value {host=\"ccbec904382c\", ligne=\"ligne2\", topic=\"usine/ligne2/Mauvaises\"}"
+                                            "id": "byFrameRefID",
+                                            "options": "A"
                                         },
                                         "properties": [
                                             {
                                                 "id": "color",
                                                 "value": {
-                                                    "fixedColor": "dark-red",
-                                                    "mode": "fixed"
+                                                    "mode": "fixed",
+                                                    "fixedColor": "#4CAF6A"
                                                 }
+                                            },
+                                            {
+                                                "id": "displayName",
+                                                "value": "Bonnes"
                                             }
                                         ]
                                     },
                                     {
                                         "matcher": {
-                                            "id": "byName",
-                                            "options": "Bonnes value {host=\"ccbec904382c\", ligne=\"ligne2\", topic=\"usine/ligne2/Bonnes\"}"
+                                            "id": "byFrameRefID",
+                                            "options": "B"
                                         },
                                         "properties": [
                                             {
                                                 "id": "color",
                                                 "value": {
-                                                    "fixedColor": "dark-green",
-                                                    "mode": "fixed"
+                                                    "mode": "fixed",
+                                                    "fixedColor": "#E05A4E"
                                                 }
+                                            },
+                                            {
+                                                "id": "displayName",
+                                                "value": "Rebuts"
                                             }
                                         ]
                                     }
@@ -373,8 +391,8 @@
                                 },
                                 "tooltip": {
                                     "hideZeros": false,
-                                    "mode": "single",
-                                    "sort": "none"
+                                    "mode": "multi",
+                                    "sort": "desc"
                                 }
                             }
                         },
@@ -433,7 +451,7 @@
                     "description": "",
                     "id": 8,
                     "links": [],
-                    "title": "bonnes-mauvaises pieces ligne 3",
+                    "title": "Qualité ligne 3 · bonnes / rebuts",
                     "vizConfig": {
                         "group": "timeseries",
                         "kind": "VizConfig",
@@ -452,23 +470,23 @@
                                         "barAlignment": 0,
                                         "barWidthFactor": 0.6,
                                         "drawStyle": "line",
-                                        "fillOpacity": 0,
-                                        "gradientMode": "none",
+                                        "fillOpacity": 10,
+                                        "gradientMode": "opacity",
                                         "hideFrom": {
                                             "legend": false,
                                             "tooltip": false,
                                             "viz": false
                                         },
                                         "insertNulls": false,
-                                        "lineInterpolation": "linear",
-                                        "lineWidth": 1,
-                                        "pointSize": 5,
+                                        "lineInterpolation": "smooth",
+                                        "lineWidth": 2,
+                                        "pointSize": 4,
                                         "scaleDistribution": {
                                             "type": "linear"
                                         },
-                                        "showPoints": "auto",
+                                        "showPoints": "never",
                                         "showValues": false,
-                                        "spanNulls": true,
+                                        "spanNulls": 60000,
                                         "stacking": {
                                             "group": "A",
                                             "mode": "none"
@@ -481,25 +499,49 @@
                                         "mode": "absolute",
                                         "steps": [
                                             {
-                                                "color": "green",
+                                                "color": "#4CAF6A",
                                                 "value": 0
                                             }
                                         ]
-                                    }
+                                    },
+                                    "unit": "suffix: pcs"
                                 },
                                 "overrides": [
                                     {
                                         "matcher": {
-                                            "id": "byName",
-                                            "options": "Mauvaises value {host=\"ccbec904382c\", ligne=\"ligne3\", topic=\"usine/ligne3/Mauvaises\"}"
+                                            "id": "byFrameRefID",
+                                            "options": "A"
                                         },
                                         "properties": [
                                             {
                                                 "id": "color",
                                                 "value": {
-                                                    "fixedColor": "dark-red",
-                                                    "mode": "fixed"
+                                                    "mode": "fixed",
+                                                    "fixedColor": "#4CAF6A"
                                                 }
+                                            },
+                                            {
+                                                "id": "displayName",
+                                                "value": "Bonnes"
+                                            }
+                                        ]
+                                    },
+                                    {
+                                        "matcher": {
+                                            "id": "byFrameRefID",
+                                            "options": "B"
+                                        },
+                                        "properties": [
+                                            {
+                                                "id": "color",
+                                                "value": {
+                                                    "mode": "fixed",
+                                                    "fixedColor": "#E05A4E"
+                                                }
+                                            },
+                                            {
+                                                "id": "displayName",
+                                                "value": "Rebuts"
                                             }
                                         ]
                                     }
@@ -520,8 +562,8 @@
                                 },
                                 "tooltip": {
                                     "hideZeros": false,
-                                    "mode": "single",
-                                    "sort": "none"
+                                    "mode": "multi",
+                                    "sort": "desc"
                                 }
                             }
                         },
@@ -577,10 +619,10 @@
                             "transformations": []
                         }
                     },
-                    "description": "",
+                    "description": "Trait plein : période actuelle · pointillé : 30 min avant",
                     "id": 11,
                     "links": [],
-                    "title": "Comparaison taux Ligne 1",
+                    "title": "Ligne 1 · 30 dernières minutes vs précédentes",
                     "vizConfig": {
                         "group": "timeseries",
                         "kind": "VizConfig",
@@ -609,13 +651,13 @@
                                         "insertNulls": false,
                                         "lineInterpolation": "smooth",
                                         "lineWidth": 2,
-                                        "pointSize": 5,
+                                        "pointSize": 4,
                                         "scaleDistribution": {
                                             "type": "linear"
                                         },
                                         "showPoints": "never",
                                         "showValues": false,
-                                        "spanNulls": false,
+                                        "spanNulls": 60000,
                                         "stacking": {
                                             "group": "A",
                                             "mode": "none"
@@ -628,13 +670,71 @@
                                         "mode": "absolute",
                                         "steps": [
                                             {
-                                                "color": "green",
+                                                "color": "#4CAF6A",
+                                                "value": 0
+                                            }
+                                        ]
+                                    },
+                                    "unit": "suffix: pcs/min"
+                                },
+                                "overrides": [
+                                    {
+                                        "matcher": {
+                                            "id": "byFrameRefID",
+                                            "options": "A"
+                                        },
+                                        "properties": [
+                                            {
+                                                "id": "color",
+                                                "value": {
+                                                    "mode": "fixed",
+                                                    "fixedColor": "#D4A24C"
+                                                }
+                                            },
+                                            {
+                                                "id": "displayName",
+                                                "value": "30 dernières min"
+                                            }
+                                        ]
+                                    },
+                                    {
+                                        "matcher": {
+                                            "id": "byFrameRefID",
+                                            "options": "B"
+                                        },
+                                        "properties": [
+                                            {
+                                                "id": "color",
+                                                "value": {
+                                                    "mode": "fixed",
+                                                    "fixedColor": "#8A8F96"
+                                                }
+                                            },
+                                            {
+                                                "id": "displayName",
+                                                "value": "30 min précédentes"
+                                            },
+                                            {
+                                                "id": "custom.lineStyle",
+                                                "value": {
+                                                    "fill": "dash",
+                                                    "dash": [
+                                                        6,
+                                                        4
+                                                    ]
+                                                }
+                                            },
+                                            {
+                                                "id": "custom.lineWidth",
+                                                "value": 1
+                                            },
+                                            {
+                                                "id": "custom.fillOpacity",
                                                 "value": 0
                                             }
                                         ]
                                     }
-                                },
-                                "overrides": []
+                                ]
                             },
                             "options": {
                                 "annotations": {
@@ -655,8 +755,8 @@
                                 },
                                 "tooltip": {
                                     "hideZeros": false,
-                                    "mode": "single",
-                                    "sort": "none"
+                                    "mode": "multi",
+                                    "sort": "desc"
                                 }
                             }
                         },
@@ -712,10 +812,10 @@
                             "transformations": []
                         }
                     },
-                    "description": "",
+                    "description": "Trait plein : période actuelle · pointillé : 30 min avant",
                     "id": 12,
                     "links": [],
-                    "title": "Comparaison taux Ligne 2",
+                    "title": "Ligne 2 · 30 dernières minutes vs précédentes",
                     "vizConfig": {
                         "group": "timeseries",
                         "kind": "VizConfig",
@@ -744,13 +844,13 @@
                                         "insertNulls": false,
                                         "lineInterpolation": "smooth",
                                         "lineWidth": 2,
-                                        "pointSize": 5,
+                                        "pointSize": 4,
                                         "scaleDistribution": {
                                             "type": "linear"
                                         },
                                         "showPoints": "never",
                                         "showValues": false,
-                                        "spanNulls": false,
+                                        "spanNulls": 60000,
                                         "stacking": {
                                             "group": "A",
                                             "mode": "none"
@@ -763,13 +863,71 @@
                                         "mode": "absolute",
                                         "steps": [
                                             {
-                                                "color": "green",
+                                                "color": "#4CAF6A",
+                                                "value": 0
+                                            }
+                                        ]
+                                    },
+                                    "unit": "suffix: pcs/min"
+                                },
+                                "overrides": [
+                                    {
+                                        "matcher": {
+                                            "id": "byFrameRefID",
+                                            "options": "A"
+                                        },
+                                        "properties": [
+                                            {
+                                                "id": "color",
+                                                "value": {
+                                                    "mode": "fixed",
+                                                    "fixedColor": "#8FB98B"
+                                                }
+                                            },
+                                            {
+                                                "id": "displayName",
+                                                "value": "30 dernières min"
+                                            }
+                                        ]
+                                    },
+                                    {
+                                        "matcher": {
+                                            "id": "byFrameRefID",
+                                            "options": "B"
+                                        },
+                                        "properties": [
+                                            {
+                                                "id": "color",
+                                                "value": {
+                                                    "mode": "fixed",
+                                                    "fixedColor": "#8A8F96"
+                                                }
+                                            },
+                                            {
+                                                "id": "displayName",
+                                                "value": "30 min précédentes"
+                                            },
+                                            {
+                                                "id": "custom.lineStyle",
+                                                "value": {
+                                                    "fill": "dash",
+                                                    "dash": [
+                                                        6,
+                                                        4
+                                                    ]
+                                                }
+                                            },
+                                            {
+                                                "id": "custom.lineWidth",
+                                                "value": 1
+                                            },
+                                            {
+                                                "id": "custom.fillOpacity",
                                                 "value": 0
                                             }
                                         ]
                                     }
-                                },
-                                "overrides": []
+                                ]
                             },
                             "options": {
                                 "annotations": {
@@ -790,8 +948,8 @@
                                 },
                                 "tooltip": {
                                     "hideZeros": false,
-                                    "mode": "single",
-                                    "sort": "none"
+                                    "mode": "multi",
+                                    "sort": "desc"
                                 }
                             }
                         },
@@ -847,10 +1005,10 @@
                             "transformations": []
                         }
                     },
-                    "description": "",
+                    "description": "Trait plein : période actuelle · pointillé : 30 min avant",
                     "id": 13,
                     "links": [],
-                    "title": "Comparaison taux Ligne 3",
+                    "title": "Ligne 3 · 30 dernières minutes vs précédentes",
                     "vizConfig": {
                         "group": "timeseries",
                         "kind": "VizConfig",
@@ -879,13 +1037,13 @@
                                         "insertNulls": false,
                                         "lineInterpolation": "smooth",
                                         "lineWidth": 2,
-                                        "pointSize": 5,
+                                        "pointSize": 4,
                                         "scaleDistribution": {
                                             "type": "linear"
                                         },
                                         "showPoints": "never",
                                         "showValues": false,
-                                        "spanNulls": false,
+                                        "spanNulls": 60000,
                                         "stacking": {
                                             "group": "A",
                                             "mode": "none"
@@ -898,13 +1056,71 @@
                                         "mode": "absolute",
                                         "steps": [
                                             {
-                                                "color": "green",
+                                                "color": "#4CAF6A",
+                                                "value": 0
+                                            }
+                                        ]
+                                    },
+                                    "unit": "suffix: pcs/min"
+                                },
+                                "overrides": [
+                                    {
+                                        "matcher": {
+                                            "id": "byFrameRefID",
+                                            "options": "A"
+                                        },
+                                        "properties": [
+                                            {
+                                                "id": "color",
+                                                "value": {
+                                                    "mode": "fixed",
+                                                    "fixedColor": "#C97B5A"
+                                                }
+                                            },
+                                            {
+                                                "id": "displayName",
+                                                "value": "30 dernières min"
+                                            }
+                                        ]
+                                    },
+                                    {
+                                        "matcher": {
+                                            "id": "byFrameRefID",
+                                            "options": "B"
+                                        },
+                                        "properties": [
+                                            {
+                                                "id": "color",
+                                                "value": {
+                                                    "mode": "fixed",
+                                                    "fixedColor": "#8A8F96"
+                                                }
+                                            },
+                                            {
+                                                "id": "displayName",
+                                                "value": "30 min précédentes"
+                                            },
+                                            {
+                                                "id": "custom.lineStyle",
+                                                "value": {
+                                                    "fill": "dash",
+                                                    "dash": [
+                                                        6,
+                                                        4
+                                                    ]
+                                                }
+                                            },
+                                            {
+                                                "id": "custom.lineWidth",
+                                                "value": 1
+                                            },
+                                            {
+                                                "id": "custom.fillOpacity",
                                                 "value": 0
                                             }
                                         ]
                                     }
-                                },
-                                "overrides": []
+                                ]
                             },
                             "options": {
                                 "annotations": {
@@ -925,8 +1141,8 @@
                                 },
                                 "tooltip": {
                                     "hideZeros": false,
-                                    "mode": "single",
-                                    "sort": "none"
+                                    "mode": "multi",
+                                    "sort": "desc"
                                 }
                             }
                         },
@@ -944,51 +1160,12 @@
                         "spec": {
                             "element": {
                                 "kind": "ElementReference",
-                                "name": "panel-6"
-                            },
-                            "height": 8,
-                            "width": 8,
-                            "x": 0,
-                            "y": 25
-                        }
-                    },
-                    {
-                        "kind": "GridLayoutItem",
-                        "spec": {
-                            "element": {
-                                "kind": "ElementReference",
-                                "name": "panel-7"
-                            },
-                            "height": 8,
-                            "width": 8,
-                            "x": 8,
-                            "y": 25
-                        }
-                    },
-                    {
-                        "kind": "GridLayoutItem",
-                        "spec": {
-                            "element": {
-                                "kind": "ElementReference",
-                                "name": "panel-8"
-                            },
-                            "height": 8,
-                            "width": 8,
-                            "x": 16,
-                            "y": 25
-                        }
-                    },
-                    {
-                        "kind": "GridLayoutItem",
-                        "spec": {
-                            "element": {
-                                "kind": "ElementReference",
                                 "name": "panel-11"
                             },
                             "height": 9,
                             "width": 8,
                             "x": 0,
-                            "y": 33
+                            "y": 0
                         }
                     },
                     {
@@ -1001,7 +1178,7 @@
                             "height": 9,
                             "width": 8,
                             "x": 8,
-                            "y": 33
+                            "y": 0
                         }
                     },
                     {
@@ -1014,7 +1191,46 @@
                             "height": 9,
                             "width": 8,
                             "x": 16,
-                            "y": 33
+                            "y": 0
+                        }
+                    },
+                    {
+                        "kind": "GridLayoutItem",
+                        "spec": {
+                            "element": {
+                                "kind": "ElementReference",
+                                "name": "panel-6"
+                            },
+                            "height": 8,
+                            "width": 8,
+                            "x": 0,
+                            "y": 9
+                        }
+                    },
+                    {
+                        "kind": "GridLayoutItem",
+                        "spec": {
+                            "element": {
+                                "kind": "ElementReference",
+                                "name": "panel-7"
+                            },
+                            "height": 8,
+                            "width": 8,
+                            "x": 8,
+                            "y": 9
+                        }
+                    },
+                    {
+                        "kind": "GridLayoutItem",
+                        "spec": {
+                            "element": {
+                                "kind": "ElementReference",
+                                "name": "panel-8"
+                            },
+                            "height": 8,
+                            "width": 8,
+                            "x": 16,
+                            "y": 9
                         }
                     }
                 ]
